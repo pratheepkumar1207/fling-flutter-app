@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -62,7 +63,13 @@ Future<PushRequestResult> requestPushPermissionAndRegister() async {
 
     final token = await messaging.getToken();
     if (token == null) return PushRequestResult.error;
-    await ApiClient.post('/auth/fcm-token', body: {'fcmToken': token});
+    await ApiClient.post('/auth/fcm-token', body: {
+      'fcmToken': token,
+      // Android draws its own notifications (InsyncPush.kt): photo, groups,
+      // Join / Let in buttons. The server sends others a plain alert.
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
+        'pushStyle': 'drawn',
+    });
     return PushRequestResult.granted;
   } catch (_) {
     return PushRequestResult.error;

@@ -606,12 +606,12 @@ class _ChatOverlayState extends State<ChatOverlay> with WidgetsBindingObserver {
         );
     final Widget photo = many
         ? SizedBox(
-            width: 34,
+            width: 40,
             height: 24,
             child: Stack(children: [
               if (people.length > 1)
                 Positioned(
-                    left: 10,
+                    left: 15,
                     child: face(people[1]['avatarUrl'] as String?,
                         '${people[1]['name'] ?? ''}')),
               face(people.isNotEmpty ? people[0]['avatarUrl'] as String? : null,
@@ -664,7 +664,7 @@ class _ChatOverlayState extends State<ChatOverlay> with WidgetsBindingObserver {
                 child: const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    InIcon(InIcons.wave, size: 13, color: Colors.white),
+                    Text('👋', style: TextStyle(fontSize: 12)),
                     SizedBox(width: 4),
                     Text('Say hi',
                         style: TextStyle(

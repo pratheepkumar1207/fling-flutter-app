@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../../widgets/animated_emoji.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
@@ -92,6 +93,8 @@ class _GroupThreadScreenState extends State<GroupThreadScreen> {
     _loadInfo();
   }
 
+  io.Socket? _socket;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -99,6 +102,7 @@ class _GroupThreadScreenState extends State<GroupThreadScreen> {
     final socket = context.read<SocketService>().socket;
     if (socket == null) return;
     _bound = true;
+    _socket = socket;
     socket.on('group:message', _onIncoming);
     socket.on('group:poll', _onPoll);
     socket.on('group:reaction', _onReaction);
@@ -193,7 +197,8 @@ class _GroupThreadScreenState extends State<GroupThreadScreen> {
 
   @override
   void dispose() {
-    final socket = context.read<SocketService>().socket;
+    // Kept from binding: the screen's context can't be read while closing.
+    final socket = _socket;
     socket?.off('group:message', _onIncoming);
     socket?.off('group:poll', _onPoll);
     socket?.off('group:reaction', _onReaction);

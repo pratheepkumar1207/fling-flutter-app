@@ -124,6 +124,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _followBack(NotificationItem n) async {
     final id = n.data?['fromUserId'] as String?;
     if (id == null) return;
+    _markRead(n);
     setState(() => _followedBack.add(id));
     try {
       await ApiClient.post('/social/follow/$id');
@@ -132,9 +133,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
+  /// Answering a request from its row also marks it read.
+  void _markRead(NotificationItem n) {
+    if (n.isRead) return;
+    final i = _items.indexWhere((it) => it.id == n.id);
+    if (i != -1) setState(() => _items[i] = _withRead(n));
+    ApiClient.post('/notifications/${n.id}/read').catchError((_) => null);
+  }
+
   Future<void> _accept(NotificationItem n) async {
     final id = n.data?['requestId'] as String?;
     if (id == null) return;
+    _markRead(n);
     setState(() => _accepted.add(n.id));
     try {
       await ApiClient.post('/friends/$id/accept');
@@ -152,6 +162,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final roomId = n.data?['roomId'] as String?;
     final userId = n.data?['userId'] as String?;
     if (roomId == null || userId == null) return;
+    _markRead(n);
     setState(() => _letIn.add(n.id));
     try {
       await ApiClient.post('/rooms/$roomId/invite', body: {

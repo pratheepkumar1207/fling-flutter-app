@@ -51,9 +51,13 @@ class _HostRequestTrayState extends State<HostRequestTray> {
         final rs = widget.rs;
         // Mic requests: host and co-hosts. Who gets into a private lobby: host.
         if (!rs.canApproveMics) return const SizedBox.shrink();
+        final asking =
+            (rs.call['pendingRequests'] as List? ?? const []).cast<String>();
+        // Swiped away, then answered elsewhere: if they ask again later,
+        // the card comes back.
+        _hiddenMic.removeWhere((id) => !asking.contains(id));
         final pending = [
-          for (final id in (rs.call['pendingRequests'] as List? ?? const [])
-              .cast<String>())
+          for (final id in asking)
             if (!_hiddenMic.contains(id)) id
         ];
         final asks = rs.isHost ? rs.joinAsks : const <Map<String, dynamic>>[];
@@ -66,8 +70,10 @@ class _HostRequestTrayState extends State<HostRequestTray> {
               avatar: a['avatarUrl'] as String?,
               name: '${a['name'] ?? 'Someone'}',
               icon: InIcons.useradd,
-              title: '${a['name'] ?? 'Someone'} asks to join',
-              sub: 'Private lobby',
+              // Name on top, what they want under it: on a small phone
+              // the name is what gets cut, never the request.
+              title: '${a['name'] ?? 'Someone'}',
+              sub: 'Asks to join',
               no: () => rs.dismissJoinAsk(a['userId'] as String),
               yesLabel: 'Let in',
               yesWhite: true,
@@ -85,9 +91,10 @@ class _HostRequestTrayState extends State<HostRequestTray> {
                 avatar: p?.avatarUrl,
                 name: p?.name ?? 'Someone',
                 icon: InIcons.mic,
-                title:
-                    '${(p?.name ?? 'Someone').split(' ').first} wants the mic',
-                sub: more > 0 ? '$more more waiting' : 'Raised a hand',
+                title: p?.name ?? 'Someone',
+                sub: more > 0
+                    ? 'Wants the mic · $more more waiting'
+                    : 'Wants the mic',
                 no: () => rs.denyMic(id),
                 yesLabel: 'Yes',
                 yesWhite: false,

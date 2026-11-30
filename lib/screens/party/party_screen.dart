@@ -508,7 +508,9 @@ class _PartyScreenState extends State<PartyScreen>
     if (_lastHostId != null &&
         _lastHostId != rs.hostId &&
         rs.hostId != null &&
-        rs.hostId == rs.myUserId) {
+        rs.hostId == rs.myUserId &&
+        // The owner getting host back after a dropped connection isn't news.
+        _room?['hostId'] != rs.myUserId) {
       final room = _room;
       ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(
         title: 'You\u2019re the host now',
