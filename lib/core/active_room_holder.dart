@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import '../screens/party/room_event_screen.dart';
+import 'app_navigator.dart';
 
 import '../screens/party/live_broadcast_controller.dart';
 import '../screens/party/room_socket_controller.dart';
@@ -101,6 +103,26 @@ class ActiveRoomHolder {
   static void _syncBackgroundMirror() {
     final rs = controller;
     final currentRoom = room;
+    // Minimized (the room screen is closed, so it can't react): removed by
+    // the host or the lobby ended. Leave for real and say so, instead of
+    // leaving the "in a lobby" bar and its audio running.
+    if (rs != null &&
+        !isRoomScreenVisible.value &&
+        (rs.kicked || (rs.endedBy != null && !rs.isHost))) {
+      final kicked = rs.kicked;
+      final by = rs.endedBy;
+      final title = currentRoom?['title'] as String?;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!identical(controller, rs)) return;
+        leave();
+        navigatorKey.currentState?.push(MaterialPageRoute(
+            builder: (_) => kicked
+                ? RoomEventScreen.removed()
+                : RoomEventScreen.ended(
+                    by: by ?? 'The host', roomTitle: title)));
+      });
+      return;
+    }
     if (rs == null || currentRoom == null) {
       backgroundAudioHandler.stopMirroring();
       return;
