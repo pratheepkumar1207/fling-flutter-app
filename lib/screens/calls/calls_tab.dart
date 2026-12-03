@@ -139,7 +139,7 @@ class _CallsTabListState extends State<CallsTabList> {
           Text('Your calls show up here.',
               style: TextStyle(fontWeight: FontWeight.w600)),
           SizedBox(height: 4),
-          Text('Call a friend from their chat, or tap the call button above.',
+          Text('Call a friend from their chat, or tap the red call button.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textFaint)),
         ]),

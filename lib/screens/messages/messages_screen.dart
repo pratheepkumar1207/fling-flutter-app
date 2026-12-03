@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'dart:async';
 import '../notifications/notification_bell.dart';
 import '../../widgets/edge_swipe_to_tab.dart';
@@ -395,6 +396,35 @@ class _MessagesScreenState extends State<MessagesScreen> {
         _openNewMenu();
     }
   }
+
+  // Blends moved out of the tabs into the header (Dec 2026).
+  void _openBlends() => Navigator.of(context).push(MaterialPageRoute(
+        builder: (ctx) => Scaffold(
+          backgroundColor: AppColors.bg,
+          appBar: AppBar(
+            title: const Text('Blends'),
+            actions: [
+              IconButton(
+                tooltip: 'New blend',
+                onPressed: () => startNewBlend(ctx, onCreated: _bumpLists),
+                icon: const InIcon(InIcons.plus, color: Colors.white),
+              ),
+            ],
+          ),
+          body: SingleChildScrollView(
+              child: BlendsTabList(key: ValueKey('blends$_listsTick'))),
+        ),
+      ));
+
+  // The floating button hides while you scroll down a list.
+  bool _fabHidden = false;
+
+  InIconData get _fabIcon => switch (_tab) {
+        'updates' => InIcons.camera,
+        'communities' => InIcons.plus,
+        'calls' => InIcons.phone,
+        _ => InIcons.edit,
+      };
 
   void _bumpLists() {
     if (mounted) setState(() => _listsTick++);
@@ -920,6 +950,24 @@ class _MessagesScreenState extends State<MessagesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
+      floatingActionButton: AnimatedSlide(
+        offset: _fabHidden ? const Offset(0, 2) : Offset.zero,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        child: FloatingActionButton(
+          heroTag: 'chat-action',
+          tooltip: _actionTooltip,
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          shape: const CircleBorder(),
+          onPressed: _headerAction,
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 180),
+            child: InIcon(_fabIcon,
+                key: ValueKey(_tab), size: 22, color: Colors.white),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Column(children: [
           // No app top bar on Chat (Dec 2026): its own title, the bell, and
@@ -989,35 +1037,13 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   );
                 }),
               ),
-              const NotificationBell(),
-              const SizedBox(width: 6),
-              Semantics(
-                button: true,
-                label: _actionTooltip,
-                child: Material(
-                  color: AppColors.primary,
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: _headerAction,
-                    child: SizedBox.square(
-                      dimension: 38,
-                      child: Center(
-                        child: InIcon(
-                            _tab == 'chats'
-                                ? InIcons.edit
-                                : _tab == 'updates'
-                                    ? InIcons.camera
-                                    : _tab == 'calls'
-                                        ? InIcons.phone
-                                        : InIcons.plus,
-                            size: 19,
-                            color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ),
+              IconButton(
+                tooltip: 'Blends',
+                onPressed: _openBlends,
+                icon: const InIcon(InIcons.blendCards,
+                    size: 25, strokeWidth: 1.5, color: Colors.white),
               ),
+              const NotificationBell(),
             ]),
           ),
           _ChatTabs(
@@ -1057,16 +1083,27 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ),
           Expanded(
             // Back past Chats: Discover.
-            child: EdgeSwipeToTab(
-              before: 3,
-              child: PageView.builder(
-                controller: _pages,
-                itemCount: _kChatTabs.length,
-                onPageChanged: (i) {
-                  _swipeTipDone();
-                  _setTab(_kChatTabs[i]);
-                },
-                itemBuilder: (context, i) => _page(context, _kChatTabs[i]),
+            child: NotificationListener<UserScrollNotification>(
+              onNotification: (n) {
+                if (n.metrics.axis != Axis.vertical) return false;
+                final hide = n.direction == ScrollDirection.reverse;
+                final show = n.direction == ScrollDirection.forward;
+                if (hide && !_fabHidden) setState(() => _fabHidden = true);
+                if (show && _fabHidden) setState(() => _fabHidden = false);
+                return false;
+              },
+              child: EdgeSwipeToTab(
+                before: 3,
+                child: PageView.builder(
+                  controller: _pages,
+                  itemCount: _kChatTabs.length,
+                  onPageChanged: (i) {
+                    _swipeTipDone();
+                    if (_fabHidden) setState(() => _fabHidden = false);
+                    _setTab(_kChatTabs[i]);
+                  },
+                  itemBuilder: (context, i) => _page(context, _kChatTabs[i]),
+                ),
               ),
             ),
           ),
@@ -1104,7 +1141,7 @@ class _InboxEntry {
         pinned = false;
 }
 
-const _kChatTabs = ['chats', 'updates', 'communities', 'blends', 'calls'];
+const _kChatTabs = ['chats', 'updates', 'communities', 'calls'];
 
 /// The Chat screen's top: icon-and-name tabs (no title bar). Swipe the page
 /// below or tap a tab to switch.
@@ -1138,9 +1175,14 @@ class _ChatTabsState extends State<_ChatTabs> {
       ('chats', 'Chats', widget.unread, false),
       ('updates', 'Stories', 0, widget.newStories),
       ('communities', 'Communities', 0, false),
-      ('blends', 'Blends', 0, false),
       ('calls', 'Calls', widget.missedCalls, false),
     ];
+    const icons = {
+      'chats': InIcons.chat,
+      'updates': InIcons.storyRing,
+      'communities': InIcons.community,
+      'calls': InIcons.phone,
+    };
     final at = _kChatTabs.indexOf(widget.tab).clamp(0, tabs.length - 1);
     Widget tab(int i) {
       final (id, label, count, dot) = tabs[i];
@@ -1155,43 +1197,62 @@ class _ChatTabsState extends State<_ChatTabs> {
           child: InkWell(
             onTap: () => widget.onTap(id),
             child: SizedBox(
-              height: 44,
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+              height: 58,
+              child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Stack(clipBehavior: Clip.none, children: [
+                      InIcon(icons[id]!,
+                          size: 22,
+                          color: on ? AppColors.primary : Colors.white),
+                      if (count > 0)
+                        Positioned(
+                          top: -5,
+                          right: -14,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 5, vertical: 1),
+                            decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                border:
+                                    Border.all(color: Colors.black, width: 1.5),
+                                borderRadius: BorderRadius.circular(99)),
+                            child: Text(count > 99 ? '99+' : '$count',
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800)),
+                          ),
+                        )
+                      else if (dot)
+                        Positioned(
+                          top: 0,
+                          right: -3,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                                color: AppColors.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: Colors.black, width: 1.5)),
+                          ),
+                        ),
+                    ]),
+                    const SizedBox(height: 3),
+                    // Same size for every name; a long one gets "…"
+                    // rather than shrinking.
                     Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textScaler: MediaQuery.textScalerOf(context)
+                            .clamp(maxScaleFactor: 1.15),
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 13.5,
+                            fontSize: 12,
                             fontWeight:
                                 on ? FontWeight.w700 : FontWeight.w500)),
-                    if (count > 0) ...[
-                      const SizedBox(width: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                            color: AppColors.primary,
-                            borderRadius: BorderRadius.circular(99)),
-                        child: Text(count > 99 ? '99+' : '$count',
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800)),
-                      ),
-                    ] else if (dot) ...[
-                      const SizedBox(width: 4),
-                      Container(
-                        width: 7,
-                        height: 7,
-                        decoration: const BoxDecoration(
-                            color: AppColors.primary, shape: BoxShape.circle),
-                      ),
-                    ],
                   ]),
-                ),
-              ),
             ),
           ),
         ),

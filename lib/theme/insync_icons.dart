@@ -130,6 +130,17 @@ class InIcons {
       '<path d="M20 11.5l-8 8a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7L9.7 17.2a1.7 1.7 0 01-2.4-2.4l7.6-7.6"/>');
   static const link = InIconData('link',
       '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>');
+  // Blends in the Chat header (Dec 2026): three reel-shaped cards fanned
+  // like a rummy hand, the front one red with a play mark.
+  static const blendCards = InIconData(
+      'blendCards',
+      '<rect x="8" y="3.5" width="8" height="14.2" rx="1.6" fill="#000000" transform="rotate(-24 12 20)"/>'
+          '<rect x="8" y="3.5" width="8" height="14.2" rx="1.6" fill="#000000" transform="rotate(24 12 20)"/>'
+          '<rect x="8" y="3" width="8" height="14.2" rx="1.6" fill="#E50914"/>'
+          '<path d="M11 8.3v3.8l3.2-1.9z" fill="#FFFFFF" stroke="none"/>');
+  // Chat's Stories tab: a dashed story ring.
+  static const storyRing = InIconData('storyRing',
+      '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3.4 2.4"/><circle cx="12" cy="12" r="4"/>');
   static const blend = InIconData('blend',
       '<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/>');
   static const sync = InIconData('sync',
