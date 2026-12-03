@@ -36,6 +36,19 @@ class InIcons {
       '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>');
   static const heart = InIconData('heart',
       '<path d="M12 20s-7.5-4.4-9-9.3C2 7.4 4.2 4.5 7.3 4.5c2 0 3.5 1.1 4.7 2.8 1.2-1.7 2.7-2.8 4.7-2.8 3.1 0 5.3 2.9 4.3 6.2C19.5 15.6 12 20 12 20z"/>');
+  // Reels' right-side column (Dec 2026): rounder shapes, Instagram-like.
+  static const reelHeart = InIconData('reelHeart',
+      '<path d="M12 20.3s-8-4.6-9.4-9.7C1.6 7 4 3.9 7.3 3.9c2 0 3.6 1.1 4.7 2.8 1.1-1.7 2.7-2.8 4.7-2.8 3.3 0 5.7 3.1 4.7 6.7-1.4 5.1-9.4 9.7-9.4 9.7z"/>');
+  static const reelComment = InIconData(
+      'reelComment', '<path d="M20.3 16.7A8.8 8.8 0 1 0 17 20.1l4 1.2z"/>');
+  static const reelRepost = InIconData('reelRepost',
+      '<path d="M16.5 2.8l3.2 3.2-3.2 3.2"/><path d="M19.7 6H8.5A4.5 4.5 0 0 0 4 10.5v.8"/><path d="M7.5 21.2L4.3 18l3.2-3.2"/><path d="M4.3 18h11.2a4.5 4.5 0 0 0 4.5-4.5v-.8"/>');
+  static const reelSend = InIconData('reelSend',
+      '<path d="M21.5 2.5L10.8 13.2"/><path d="M21.5 2.5l-6.6 18.3a.6.6 0 0 1-1.1 0l-3-7.6-7.6-3a.6.6 0 0 1 0-1.1z"/>');
+  static const reelSave = InIconData('reelSave',
+      '<path d="M18.5 20.6l-6.5-4.9-6.5 4.9V5.2A2 2 0 0 1 7.5 3.2h9a2 2 0 0 1 2 2z"/>');
+  static const reelMore = InIconData('reelMore',
+      '<circle cx="5" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.9" fill="currentColor" stroke="none"/>');
   static const comment =
       InIconData('comment', '<path d="M4 5.5h16v10.5h-9l-5 4v-4H4z"/>');
   static const repeat = InIconData('repeat',
@@ -251,6 +264,8 @@ class InIcons {
   static const filledNames = {
     'bookmark',
     'crown',
+    'reelHeart',
+    'reelSave',
     'crownMini',
     'heart',
     'play',
@@ -271,12 +286,16 @@ class InIcon extends StatelessWidget {
 
   /// Soft drop shadows, for icons sitting on video or photos.
   final List<Shadow>? shadows;
+
+  /// Line thickness; Reels uses a heavier line over video.
+  final double strokeWidth;
   const InIcon(this.icon,
       {super.key,
       this.size = 22,
       this.color,
       this.filled = false,
       this.shadows,
+      this.strokeWidth = 1.8,
       this.semanticLabel});
 
   @override
@@ -288,7 +307,7 @@ class InIcon extends StatelessWidget {
         filled && InIcons.filledNames.contains(icon.name) ? hex : 'none';
     final svg =
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="$fill" '
-        'stroke="$hex" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+        'stroke="$hex" stroke-width="$strokeWidth" stroke-linecap="round" stroke-linejoin="round">'
         '${icon.paths.replaceAll('currentColor', hex)}</svg>';
     // Align keeps the icon at [size] even when a parent forces a bigger
     // box (input prefix slots, list tile leading, etc.).

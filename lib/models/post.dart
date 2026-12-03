@@ -39,6 +39,9 @@ class Post {
   final int commentsCount;
   final bool likedByMe;
   final bool savedByMe;
+
+  /// Reels: you already follow the author (no Follow button).
+  final bool followingAuthor;
   final bool isOwn;
   // The author hid their like counts — only they see the number.
   final bool likesHidden;
@@ -78,6 +81,7 @@ class Post {
     this.pollOptions,
     this.myVote,
     this.likesCount = 0,
+    this.followingAuthor = true,
     this.commentsCount = 0,
     this.likedByMe = false,
     this.savedByMe = false,
@@ -156,6 +160,7 @@ class Post {
       pollOptions: json['pollOptions'] as List?,
       myVote: json['myVote'] as int?,
       likesCount: json['likesCount'] as int? ?? 0,
+      followingAuthor: json['followingAuthor'] as bool? ?? true,
       commentsCount: json['commentsCount'] as int? ?? 0,
       likedByMe: json['likedByMe'] as bool? ?? false,
       savedByMe: json['savedByMe'] as bool? ?? false,

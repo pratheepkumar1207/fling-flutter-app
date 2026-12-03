@@ -116,6 +116,8 @@ void main() {
       'likesCount': 110400,
       'commentsCount': 253,
       'canShare': true,
+      'followingAuthor': false,
+      'location': 'Pallavaram, Tambaram',
       'author': {'id': 'a', 'name': 'varun', 'username': 'varun'},
     });
     await t.pumpWidget(MaterialApp(

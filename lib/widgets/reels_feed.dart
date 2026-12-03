@@ -53,6 +53,8 @@ class _ReelIconButton extends StatelessWidget {
               InIcon(
                 icon,
                 size: 28,
+                strokeWidth: 2.1,
+                filled: active,
                 color: active ? activeColor : Colors.white,
                 shadows: const [
                   Shadow(
@@ -110,6 +112,44 @@ class _ReelCard extends StatefulWidget {
 
 class _ReelCardState extends State<_ReelCard>
     with SingleTickerProviderStateMixin {
+  // Follow from the reel: the button says Following for a moment, then goes.
+  bool _followTapped = false;
+  bool _followGone = false;
+  bool _showFollow(Post post) =>
+      !post.isOwn && !post.followingAuthor && !_followGone;
+
+  Widget _followButton(Post post) => Semantics(
+        button: true,
+        label: _followTapped ? 'Following' : 'Follow ${post.author.name}',
+        child: GestureDetector(
+          onTap: _followTapped
+              ? null
+              : () async {
+                  setState(() => _followTapped = true);
+                  try {
+                    await ApiClient.post('/social/follow/${post.author.id}');
+                    Future.delayed(const Duration(milliseconds: 1500), () {
+                      if (mounted) setState(() => _followGone = true);
+                    });
+                  } catch (_) {
+                    if (mounted) setState(() => _followTapped = false);
+                    _snack('Couldn\u2019t follow. Try again.');
+                  }
+                },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
+            decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white)),
+            child: Text(_followTapped ? 'Following' : 'Follow',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700)),
+          ),
+        ),
+      );
+
   static String _count(int n) => n >= 1000000
       ? '${(n / 1000000).toStringAsFixed(n < 10000000 ? 1 : 0)}M'
       : n >= 1000
@@ -439,14 +479,14 @@ class _ReelCardState extends State<_ReelCard>
           // Share, Save, then ⋯ (the same menu as holding the reel).
           Positioned(
             right: 6,
-            bottom: 86,
+            bottom: 74,
             child: SizedBox(
               width: 56,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _ReelIconButton(
-                    icon: InIcons.heart,
+                    icon: InIcons.reelHeart,
                     active: post.likedByMe,
                     activeColor: const Color(0xFFFF3B55),
                     onTap: () => widget.onLike(post),
@@ -455,33 +495,33 @@ class _ReelCardState extends State<_ReelCard>
                   ),
                   if (!post.commentsDisabled)
                     _ReelIconButton(
-                      icon: InIcons.comment,
+                      icon: InIcons.reelComment,
                       onTap: () => widget.onOpenComments(post),
                       label: _count(post.commentsCount),
                       semantics: 'Comments',
                     ),
                   if (post.canShare)
                     _ReelIconButton(
-                      icon: InIcons.repeat,
+                      icon: InIcons.reelRepost,
                       onTap: () => _repost(post),
                       semantics: 'Repost',
                     ),
                   _ReelIconButton(
-                    icon: InIcons.send,
+                    icon: InIcons.reelSend,
                     onTap: () => showShareBottomSheet(context,
                         text: post.text,
                         url: '${ApiClient.baseUrl}/p/${post.id}'),
                     semantics: 'Share',
                   ),
                   _ReelIconButton(
-                    icon: InIcons.bookmark,
+                    icon: InIcons.reelSave,
                     active: post.savedByMe,
                     activeColor: Colors.white,
                     onTap: () => widget.onSave(post),
                     semantics: post.savedByMe ? 'Unsave' : 'Save',
                   ),
                   _ReelIconButton(
-                    icon: InIcons.more,
+                    icon: InIcons.reelMore,
                     onTap: () => _openMenu(post),
                     semantics: 'More options',
                   ),
@@ -497,7 +537,7 @@ class _ReelCardState extends State<_ReelCard>
             child: IgnorePointer(
               ignoring: false,
               child: Container(
-                padding: const EdgeInsets.fromLTRB(14, 40, 70, 18),
+                padding: const EdgeInsets.fromLTRB(14, 40, 14, 10),
                 decoration: const BoxDecoration(
                     gradient: LinearGradient(
                         begin: Alignment.topCenter,
@@ -509,41 +549,55 @@ class _ReelCardState extends State<_ReelCard>
                   children: [
                     GestureDetector(
                       onTap: () => openProfile(context, post.author.id),
-                      child: Row(children: [
-                        Container(
-                          padding: const EdgeInsets.all(1.5),
-                          decoration: const BoxDecoration(
-                              shape: BoxShape.circle, color: Colors.white),
-                          child: Avatar(
-                              src: post.author.avatarUrl,
-                              name: post.author.name,
-                              size: AvatarSize.sm),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(post.author.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w700)),
-                                if (post.location != null)
-                                  Text(post.location!,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                          color: Colors.white, fontSize: 11.5)),
-                              ]),
-                        ),
-                      ]),
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 60),
+                        child: Row(children: [
+                          Container(
+                            padding: const EdgeInsets.all(1.5),
+                            decoration: const BoxDecoration(
+                                shape: BoxShape.circle, color: Colors.white),
+                            child: Avatar(
+                                src: post.author.avatarUrl,
+                                name: post.author.name,
+                                size: AvatarSize.sm),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(post.author.name,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontWeight: FontWeight.w700)),
+                                        ),
+                                        if (_showFollow(post)) ...[
+                                          const SizedBox(width: 8),
+                                          _followButton(post),
+                                        ],
+                                      ]),
+                                  if (post.location != null)
+                                    Text(post.location!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11.5)),
+                                ]),
+                          ),
+                        ]),
+                      ),
                     ),
                     if (post.text != null && post.text!.isNotEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 8),
+                        padding: const EdgeInsets.only(top: 8, right: 60),
                         child: Text(post.text!,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -551,30 +605,34 @@ class _ReelCardState extends State<_ReelCard>
                                 color: Colors.white, height: 1.35)),
                       ),
                     Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 3),
-                        decoration: BoxDecoration(
-                            color: Colors.black38,
-                            borderRadius: BorderRadius.circular(999)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const InIcon(InIcons.music,
-                                color: Colors.white, size: 13),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                  '${post.author.name} · Original audio',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 11.5)),
-                            ),
-                          ],
+                      padding: const EdgeInsets.only(top: 7),
+                      child: Row(children: [
+                        const InIcon(InIcons.music,
+                            color: Colors.white, size: 13),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text('${post.author.name} · Original audio',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white, fontSize: 11.5)),
                         ),
-                      ),
+                        const SizedBox(width: 10),
+                        // Time played / length, at the end of the line.
+                        if (c != null && c.value.isInitialized)
+                          ValueListenableBuilder<VideoPlayerValue>(
+                            valueListenable: c,
+                            builder: (_, v, __) => Text(
+                                '${_clock(v.position)} / ${_clock(v.duration)}',
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    fontFeatures: [
+                                      FontFeature.tabularFigures()
+                                    ])),
+                          ),
+                      ]),
                     ),
                   ],
                 ),
@@ -613,7 +671,7 @@ class _ReelCardState extends State<_ReelCard>
                 allowScrubbing: _canPause,
                 padding: EdgeInsets.zero,
                 colors: const VideoProgressColors(
-                    playedColor: Colors.white,
+                    playedColor: AppColors.primary,
                     bufferedColor: Colors.white24,
                     backgroundColor: Colors.white12),
               ),
@@ -836,17 +894,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                     )
                   else
                     const SizedBox(width: 12),
-                  const Text('Reels',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w700)),
                   const Spacer(),
-                  IconButton(
-                    tooltip: 'New reel',
-                    onPressed: widget.onCreate,
-                    icon: const InIcon(InIcons.plus, color: Colors.white),
-                  ),
                 ],
               ),
             ),
