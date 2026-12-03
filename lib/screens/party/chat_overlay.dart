@@ -1560,6 +1560,11 @@ class _ChatOverlayState extends State<ChatOverlay> with WidgetsBindingObserver {
               ? const SizedBox.shrink()
               : ListView.builder(
                   reverse: true,
+                  // Scrolls on its own. Inside a room's NestedScrollView it
+                  // used to be linked to the header above, and with the
+                  // newest-at-the-bottom order that made swipes go the
+                  // wrong way.
+                  primary: false,
                   padding:
                       EdgeInsets.fromLTRB(0, 8, widget.messagesRightInset, 8),
                   itemCount:
