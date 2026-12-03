@@ -97,7 +97,7 @@ class _Thumb extends StatelessWidget {
               height: 22,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: ticked! ? AppColors.lilac : Colors.black38,
+                color: ticked! ? AppColors.primary : Colors.black38,
                 border: Border.all(
                     color: ticked! ? AppColors.lilac : Colors.white, width: 2),
               ),
@@ -235,7 +235,7 @@ class BrowserVideoCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(
-                                    color: AppColors.lilac,
+                                    color: AppColors.primary,
                                     borderRadius: BorderRadius.circular(10)),
                                 child: const Text('Watch together',
                                     style: TextStyle(
@@ -410,7 +410,7 @@ class _BrowserVideoTrayState extends State<BrowserVideoTray> {
               child: FilledButton(
                 onPressed: _submit,
                 style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.lilac,
+                    backgroundColor: AppColors.primary,
                     foregroundColor: const Color(0xFFFFFFFF),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12))),
@@ -582,7 +582,7 @@ class _SeeAllSheetState extends State<_SeeAllSheet> {
                               .where((v) => _ticked.contains(v.key))
                               .toList()),
                   style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.lilac,
+                      backgroundColor: AppColors.primary,
                       foregroundColor: const Color(0xFFFFFFFF)),
                   child: Text(n == 0 ? 'Pick videos' : widget.action(n)),
                 ),

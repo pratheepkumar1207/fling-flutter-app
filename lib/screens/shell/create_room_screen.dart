@@ -81,8 +81,8 @@ class _CreateRoomTypeScreenState extends State<CreateRoomTypeScreen> {
       case 'game':
         nav.push(MaterialPageRoute(builder: (_) => const ChooseGameScreen()));
       case 'tournament':
-        nav.push(MaterialPageRoute(
-            builder: (_) => const TournamentCreateScreen()));
+        nav.push(
+            MaterialPageRoute(builder: (_) => const TournamentCreateScreen()));
     }
   }
 
@@ -102,53 +102,51 @@ class _CreateRoomTypeScreenState extends State<CreateRoomTypeScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text('What do you want to do?',
-                    style: TextStyle(color: AppColors.textFaint, fontSize: 13)),
-                const SizedBox(height: 14),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.86,
-                  children: [for (final t in _types) _tile(t)],
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('What do you want to do?',
+                style: TextStyle(color: AppColors.textFaint, fontSize: 13)),
+            const SizedBox(height: 14),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              childAspectRatio: 0.86,
+              children: [for (final t in _types) _tile(t)],
+            ),
+            const Spacer(),
+            SizedBox(
+              height: 52,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: picked == null || _busy
+                      ? null
+                      : AppGradients.brandDiagonal,
+                  color:
+                      picked == null || _busy ? const Color(0xFF000000) : null,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const Spacer(),
-                SizedBox(
-                  height: 52,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: picked == null || _busy
-                          ? null
-                          : AppGradients.brandDiagonal,
-                      color: picked == null || _busy
-                          ? const Color(0xFF000000)
-                          : null,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: TextButton(
-                      onPressed: picked == null || _busy ? null : _continue,
-                      style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          disabledForegroundColor: Colors.white38,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14))),
-                      child: Text(
-                          _busy
-                              ? 'Creating…'
-                              : picked == null
-                                  ? 'Pick a room type'
-                                  : 'Continue · ${picked.title}',
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w700)),
-                    ),
-                  ),
+                child: TextButton(
+                  onPressed: picked == null || _busy ? null : _continue,
+                  style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: Colors.white38,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14))),
+                  child: Text(
+                      _busy
+                          ? 'Creating…'
+                          : picked == null
+                              ? 'Pick a room type'
+                              : 'Continue · ${picked.title}',
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700)),
                 ),
-              ]),
+              ),
+            ),
+          ]),
         ),
       ),
     );
@@ -190,8 +188,7 @@ class _CreateRoomTypeScreenState extends State<CreateRoomTypeScreen> {
                           color: Colors.black,
                           borderRadius: BorderRadius.circular(14)),
                       child: Center(
-                          child:
-                              InIcon(t.icon, size: 24, color: Colors.white)),
+                          child: InIcon(t.icon, size: 24, color: Colors.white)),
                     ),
                     Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,7 +214,7 @@ class _CreateRoomTypeScreenState extends State<CreateRoomTypeScreen> {
                     radius: 12,
                     backgroundColor: Colors.white,
                     child: Icon(Icons.check_rounded,
-                        size: 16, color: Color(0xFFFFFFFF)),
+                        size: 16, color: Color(0xFF000000)),
                   ),
                 ),
             ]),

@@ -116,7 +116,8 @@ class _CardFace extends StatelessWidget {
           Text(
             _cardLabel(card),
             style: TextStyle(
-                color: Colors.white,
+                // White can't be read on the yellow cards.
+                color: card['color'] == 'yellow' ? Colors.black : Colors.white,
                 fontWeight: FontWeight.bold,
                 fontSize: fontSize,
                 shadows: const [Shadow(color: Colors.black45, blurRadius: 3)]),
@@ -195,8 +196,9 @@ class _ColorPickerDialog extends StatelessWidget {
                             color: Colors.white.withValues(alpha: 0.7),
                             width: 2)),
                     child: Text(_colorName[c]!,
-                        style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w600)),
+                        style: TextStyle(
+                            color: c == 'yellow' ? Colors.black : Colors.white,
+                            fontWeight: FontWeight.w600)),
                   ),
                 );
               }).toList(),

@@ -935,7 +935,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
               margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
               padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
               decoration: BoxDecoration(
-                  color: AppColors.surface, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                  color: AppColors.surface,
+                  border: Border.fromBorderSide(
+                      BorderSide(color: AppColors.border, width: 0.8)),
                   borderRadius: BorderRadius.circular(12)),
               child: Row(children: [
                 const InIcon(InIcons.swap, size: 16, color: AppColors.textDim),
@@ -1230,7 +1232,7 @@ class _CommunityRow extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 4),
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                 decoration: BoxDecoration(
-                    color: AppColors.lilac,
+                    color: AppColors.primary,
                     borderRadius: BorderRadius.circular(999)),
                 child: Text('$unread',
                     style: const TextStyle(

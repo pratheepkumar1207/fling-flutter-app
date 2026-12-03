@@ -205,8 +205,7 @@ class _YtSongListState extends State<YtSongList> {
     return 'Earlier';
   }
 
-  int _count(Map<String, dynamic> r) =>
-      (r['watchCount'] as num?)?.toInt() ?? 1;
+  int _count(Map<String, dynamic> r) => (r['watchCount'] as num?)?.toInt() ?? 1;
 
   Future<void> _remove(Map<String, dynamic> r) async {
     setState(() => _rows.remove(r));
@@ -233,8 +232,7 @@ class _YtSongListState extends State<YtSongList> {
             ListTile(
               leading: InIcon(widget.history ? InIcons.close : InIcons.heart,
                   color: Colors.white),
-              title: Text(
-                  widget.history ? 'Remove from history' : 'Unlike',
+              title: Text(widget.history ? 'Remove from history' : 'Unlike',
                   style: const TextStyle(color: Colors.white)),
               onTap: () {
                 Navigator.of(sheet).pop();
@@ -460,8 +458,8 @@ class _YtSongListState extends State<YtSongList> {
                   foregroundColor: Colors.white,
                   visualDensity: VisualDensity.compact),
               onPressed: () => widget.onAddAll!([...shown]..shuffle()),
-              icon: const InIcon(InIcons.shuffle,
-                  size: 15, color: Colors.white),
+              icon:
+                  const InIcon(InIcons.shuffle, size: 15, color: Colors.white),
               label: const Text('Shuffle'),
             ),
           ],
@@ -604,7 +602,8 @@ class YtPlaylistList extends StatelessWidget {
                     border: Border.all(color: const Color(0xFFFFFFFF)),
                     borderRadius: BorderRadius.circular(8)),
                 alignment: Alignment.center,
-                child: const InIcon(InIcons.plus, size: 22, color: Colors.white),
+                child:
+                    const InIcon(InIcons.plus, size: 22, color: Colors.white),
               ),
               const SizedBox(width: 10),
               const Text('New playlist',
@@ -653,7 +652,7 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
-          backgroundColor: const Color(0xFFFFFFFF),
+          backgroundColor: const Color(0xFF000000),
           foregroundColor: Colors.white,
           elevation: 0),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
@@ -665,7 +664,8 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
                 colors: [Color(0xFFFFFFFF), _bg]),
           ),
           padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             LayoutBuilder(
                 builder: (context, box) =>
                     YtThumb(src: thumb, width: box.maxWidth)),
@@ -721,8 +721,8 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
         if (widget.onAddSongs != null)
           ListTile(
             leading: const InIcon(InIcons.plus, color: Colors.white),
-            title: const Text('Add songs',
-                style: TextStyle(color: Colors.white)),
+            title:
+                const Text('Add songs', style: TextStyle(color: Colors.white)),
             onTap: widget.onAddSongs,
           ),
         for (var i = 0; i < _songs.length; i++)

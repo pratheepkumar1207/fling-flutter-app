@@ -41,7 +41,8 @@ class CommunityAvatar extends StatelessWidget {
       child: u != null && u.isNotEmpty
           ? AppImage(source: u, fit: BoxFit.cover)
           : Center(
-              child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+              child: Text(
+                  name.isEmpty ? '?' : name.characters.first.toUpperCase(),
                   style: TextStyle(
                       color: Colors.white,
                       fontSize: size * 0.42,
@@ -95,7 +96,9 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
     try {
       final r = await ApiClient.post('/communities/${widget.communityId}/join')
           as Map<String, dynamic>;
-      if (r['requested'] == true) _toast('Asked to join. An admin will approve you.');
+      if (r['requested'] == true) {
+        _toast('Asked to join. An admin will approve you.');
+      }
       await _load();
     } on ApiException catch (e) {
       _toast(e.message);
@@ -127,8 +130,9 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
 
   Future<void> _voiceRoom() async {
     try {
-      final room = await ApiClient.get('/communities/${widget.communityId}/room')
-          as Map<String, dynamic>;
+      final room =
+          await ApiClient.get('/communities/${widget.communityId}/room')
+              as Map<String, dynamic>;
       if (!mounted) return;
       Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => PartyScreen(roomId: room['id'] as String)));
@@ -150,7 +154,8 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
         appBar: AppBar(),
         body: Center(
             child: _error != null
-                ? Text(_error!, style: const TextStyle(color: AppColors.textDim))
+                ? Text(_error!,
+                    style: const TextStyle(color: AppColors.textDim))
                 : const Spinner()),
       );
     }
@@ -175,12 +180,16 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
             size: 56),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(c['name'] as String? ?? '',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                style:
+                    const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 2),
-            Text('$members member${members == 1 ? '' : 's'} · $groups group${groups == 1 ? '' : 's'} · $mode',
-                style: const TextStyle(color: AppColors.textDim, fontSize: 12.5)),
+            Text(
+                '$members member${members == 1 ? '' : 's'} · $groups group${groups == 1 ? '' : 's'} · $mode',
+                style:
+                    const TextStyle(color: AppColors.textDim, fontSize: 12.5)),
           ]),
         ),
       ]),
@@ -197,7 +206,8 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
                 fontWeight: FontWeight.w700)),
       );
 
-  Widget _groupTile(Map<String, dynamic> g, {Widget? trailing, VoidCallback? onTap}) {
+  Widget _groupTile(Map<String, dynamic> g,
+      {Widget? trailing, VoidCallback? onTap}) {
     final unread = (g['unread'] as num?)?.toInt() ?? 0;
     final sub = (g['lastMessage'] as String?)?.isNotEmpty == true
         ? g['lastMessage'] as String
@@ -223,9 +233,10 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
       trailing: trailing ??
           (unread > 0
               ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(
-                      color: AppColors.lilac,
+                      color: AppColors.primary,
                       borderRadius: BorderRadius.circular(10)),
                   child: Text('$unread',
                       style: const TextStyle(
@@ -282,7 +293,8 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
             onPressed: _busy || requested || invite ? null : _join,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
+            style:
+                FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
             child: Text(invite
                 ? 'Invite only · ask a member for the link'
                 : requested
@@ -315,8 +327,8 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
         if (isAdmin)
           IconButton(
             tooltip: 'Join requests',
-            onPressed: () => _push(
-                CommunityRequestsScreen(communityId: widget.communityId)),
+            onPressed: () =>
+                _push(CommunityRequestsScreen(communityId: widget.communityId)),
             icon: Badge(
               isLabelVisible: pending > 0,
               label: Text('$pending'),
@@ -407,8 +419,8 @@ class _CommunityHomeScreenState extends State<CommunityHomeScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => _push(
-                          CommunityAddGroupsScreen(communityId: widget.communityId)),
+                      onPressed: () => _push(CommunityAddGroupsScreen(
+                          communityId: widget.communityId)),
                       child: const Text('Add a group'),
                     ),
                   ),

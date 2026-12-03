@@ -142,7 +142,7 @@ class UpdatesTab extends StatelessWidget {
                 width: 20,
                 height: 20,
                 decoration: BoxDecoration(
-                    color: AppColors.lilac,
+                    color: AppColors.primary,
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.bg, width: 2)),
                 child: const Icon(Icons.add, size: 13, color: Colors.white),

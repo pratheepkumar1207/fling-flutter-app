@@ -219,6 +219,7 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
       }
     }
   }
+
   // "Audio only" chip: new adds come in as audio (always on in music rooms).
   late final bool _audioOnly = widget.audioOnly;
   final _search = TextEditingController();
@@ -382,8 +383,7 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
           child: src != null
               ? AppImage(source: src, fit: BoxFit.cover)
               : const Center(
-                  child:
-                      InIcon(InIcons.tv, size: 18, color: Colors.white)),
+                  child: InIcon(InIcons.tv, size: 18, color: Colors.white)),
         ),
       );
 
@@ -427,8 +427,7 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
             if (host && !dim)
               const Padding(
                   padding: EdgeInsets.only(right: 8),
-                  child: InIcon(InIcons.menu,
-                      size: 18, color: Colors.white)),
+                  child: InIcon(InIcons.menu, size: 18, color: Colors.white)),
             _thumb(item['thumbnail'] as String?, 80, 46),
             const SizedBox(width: 10),
             Expanded(
@@ -443,8 +442,8 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
                     Text(_who(item),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            color: Colors.white, fontSize: 11)),
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 11)),
                   ]),
             ),
             if (dim && widget.canPin)
@@ -473,8 +472,7 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
                       ? 'Nothing up next. Search or pick a source to add one.'
                       : 'The host picks what plays next',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      color: Colors.white, fontSize: 12.5)),
+                  style: const TextStyle(color: Colors.white, fontSize: 12.5)),
             ),
           ),
         if (upNext.isNotEmpty) ...[
@@ -509,8 +507,7 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
     final r = _results ?? const [];
     if (r.isEmpty) {
       return const Center(
-          child:
-              Text('No results', style: TextStyle(color: Colors.white)));
+          child: Text('No results', style: TextStyle(color: Colors.white)));
     }
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
@@ -568,9 +565,8 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
       return Align(
         alignment: Alignment.bottomCenter,
         child: AnimatedContainer(
-          duration: _dragDy == 0
-              ? const Duration(milliseconds: 220)
-              : Duration.zero,
+          duration:
+              _dragDy == 0 ? const Duration(milliseconds: 220) : Duration.zero,
           curve: Curves.easeOutCubic,
           height: h,
           child: _content(context),
@@ -605,167 +601,168 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
       child: DefaultTextStyle.merge(
         style: const TextStyle(color: Colors.white),
         child: SafeArea(
-        top: false,
-        child: Column(children: [
-          dragArea(Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
-            alignment: Alignment.center,
-            child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                    color: const Color(0xFF000000),
-                    borderRadius: BorderRadius.circular(2))),
-          )),
-          if (widget.canAddSongs)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-              child: TextField(
-                controller: _search,
-                // Voice, game and music rooms: straight to YouTube Music.
-                readOnly: widget.audioOnly,
-                onTap: widget.audioOnly ? _openYoutubeMusic : null,
-                textInputAction: TextInputAction.search,
-                onSubmitted: (_) => _runSearch(),
-                onChanged: (v) {
-                  if (v.isEmpty) setState(() => _results = null);
-                },
-                decoration: InputDecoration(
-                  hintText: widget.audioOnly
-                      ? 'Search songs on YouTube Music'
-                      : 'Search or paste a link',
-                  prefixIcon: const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: InIcon(InIcons.search,
-                          size: 18, color: Colors.white)),
-                  suffixIcon: _search.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Clear',
-                          onPressed: () => setState(() {
-                                _search.clear();
-                                _results = null;
-                                _searchError = null;
-                              }),
-                          icon: const InIcon(InIcons.close,
-                              size: 16, color: Colors.white)),
-                  filled: true,
-                  fillColor: const Color(0xFFFFFFFF),
-                  isDense: true,
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFFFFFFF))),
-                  enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: Color(0xFFFFFFFF))),
+          top: false,
+          child: Column(children: [
+            dragArea(Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(0, 10, 0, 12),
+              alignment: Alignment.center,
+              child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                      color: const Color(0xFF000000),
+                      borderRadius: BorderRadius.circular(2))),
+            )),
+            if (widget.canAddSongs)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                child: TextField(
+                  controller: _search,
+                  // Voice, game and music rooms: straight to YouTube Music.
+                  readOnly: widget.audioOnly,
+                  onTap: widget.audioOnly ? _openYoutubeMusic : null,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _runSearch(),
+                  onChanged: (v) {
+                    if (v.isEmpty) setState(() => _results = null);
+                  },
+                  decoration: InputDecoration(
+                    hintText: widget.audioOnly
+                        ? 'Search songs on YouTube Music'
+                        : 'Search or paste a link',
+                    prefixIcon: const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: InIcon(InIcons.search,
+                            size: 18, color: Colors.white)),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear',
+                            onPressed: () => setState(() {
+                                  _search.clear();
+                                  _results = null;
+                                  _searchError = null;
+                                }),
+                            icon: const InIcon(InIcons.close,
+                                size: 16, color: Colors.white)),
+                    filled: true,
+                    fillColor: const Color(0xFF000000),
+                    isDense: true,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFFFFFFF))),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: Color(0xFFFFFFFF))),
+                  ),
                 ),
               ),
-            ),
-          if (!widget.audioOnly && !showResults && widget.canAddSongs)
-            if (sourcesFill)
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(top: 6, bottom: 16),
-                  child: dragArea(SourcePickerBody(
-                    fullGrid: true,
-                    gridColumns: 4,
-                    roomId: widget.roomId,
-                    onAddToQueue: _addToQueue,
-                    onSwitchSource: widget.onSwitchSource,
-                    onQueueMany: widget.onQueueMany,
-                  )),
-                ),
-              )
-            else
-              dragArea(SourcePickerBody(
-                fullGrid: true,
-                gridColumns: 6,
-                compact: true,
-                roomId: widget.roomId,
-                onAddToQueue: _addToQueue,
-                onSwitchSource: widget.onSwitchSource,
-                onQueueMany: widget.onQueueMany,
-              )),
-          if (!widget.audioOnly && !showResults && !sourcesFill)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(18, 14, 18, 2),
-              child: Divider(height: 1, thickness: 1, color: Color(0xFFFFFFFF)),
-            ),
-          if (widget.audioOnly)
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
-              child: Row(children: [
-                _chip(
-                    'Queue · ${items.length}',
-                    !_suggested && !showResults,
-                    () => setState(() {
-                          _suggested = false;
-                          _results = null;
-                          _searchError = null;
-                        })),
-                if (widget.canAddSongs)
+            if (!widget.audioOnly && !showResults && widget.canAddSongs)
+              if (sourcesFill)
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.only(top: 6, bottom: 16),
+                    child: dragArea(SourcePickerBody(
+                      fullGrid: true,
+                      gridColumns: 4,
+                      roomId: widget.roomId,
+                      onAddToQueue: _addToQueue,
+                      onSwitchSource: widget.onSwitchSource,
+                      onQueueMany: widget.onQueueMany,
+                    )),
+                  ),
+                )
+              else
+                dragArea(SourcePickerBody(
+                  fullGrid: true,
+                  gridColumns: 6,
+                  compact: true,
+                  roomId: widget.roomId,
+                  onAddToQueue: _addToQueue,
+                  onSwitchSource: widget.onSwitchSource,
+                  onQueueMany: widget.onQueueMany,
+                )),
+            if (!widget.audioOnly && !showResults && !sourcesFill)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(18, 14, 18, 2),
+                child:
+                    Divider(height: 1, thickness: 1, color: Color(0xFFFFFFFF)),
+              ),
+            if (widget.audioOnly)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 6),
+                child: Row(children: [
                   _chip(
-                      'Suggested',
-                      _suggested && !showResults,
+                      'Queue · ${items.length}',
+                      !_suggested && !showResults,
                       () => setState(() {
-                            _suggested = true;
+                            _suggested = false;
                             _results = null;
                             _searchError = null;
                           })),
-              ]),
-            ),
-          if (!sourcesFill || !widget.canAddSongs)
-          Expanded(
-            child: showResults
-                ? _resultsList()
-                : _suggested && widget.canAddSongs
-                    ? widget.audioOnly
-                        ? SingleChildScrollView(
-                            child: SourcePickerBody(
-                              compact: true,
-                              roomId: widget.roomId,
-                              onAddToQueue: _addToQueue,
-                              onSwitchSource: widget.onSwitchSource,
-                              audioOnly: true,
-                              onPlayAll: widget.onAddMany,
-                              onQueueMany: widget.onQueueMany,
-                            ),
-                          )
-                        : SourcePickerBody(
-                            sourcesOnly: true,
-                            roomId: widget.roomId,
-                            onAddToQueue: _addToQueue,
-                            onSwitchSource: widget.onSwitchSource,
-                            onPlayAll: widget.onAddMany,
-                            onQueueMany: widget.onQueueMany,
-                          )
-                    : NotificationListener<ScrollNotification>(
-                        onNotification: (n) {
-                          if (n is OverscrollNotification &&
-                              n.dragDetails != null &&
-                              n.overscroll < 0) {
-                            _pull -= n.overscroll;
-                            if (_pull > 70) {
-                              _pull = 0;
-                              _dragEnd(400);
-                            }
-                          } else if (n is ScrollUpdateNotification &&
-                              n.dragDetails != null &&
-                              (n.scrollDelta ?? 0) > 0 &&
-                              !_full) {
-                            setState(() => _full = true);
-                          } else if (n is ScrollEndNotification) {
-                            _pull = 0;
-                          }
-                          return false;
-                        },
-                        child: _queueList(items, current),
-                      ),
-          ),
-        ]),
-      ),
+                  if (widget.canAddSongs)
+                    _chip(
+                        'Suggested',
+                        _suggested && !showResults,
+                        () => setState(() {
+                              _suggested = true;
+                              _results = null;
+                              _searchError = null;
+                            })),
+                ]),
+              ),
+            if (!sourcesFill || !widget.canAddSongs)
+              Expanded(
+                child: showResults
+                    ? _resultsList()
+                    : _suggested && widget.canAddSongs
+                        ? widget.audioOnly
+                            ? SingleChildScrollView(
+                                child: SourcePickerBody(
+                                  compact: true,
+                                  roomId: widget.roomId,
+                                  onAddToQueue: _addToQueue,
+                                  onSwitchSource: widget.onSwitchSource,
+                                  audioOnly: true,
+                                  onPlayAll: widget.onAddMany,
+                                  onQueueMany: widget.onQueueMany,
+                                ),
+                              )
+                            : SourcePickerBody(
+                                sourcesOnly: true,
+                                roomId: widget.roomId,
+                                onAddToQueue: _addToQueue,
+                                onSwitchSource: widget.onSwitchSource,
+                                onPlayAll: widget.onAddMany,
+                                onQueueMany: widget.onQueueMany,
+                              )
+                        : NotificationListener<ScrollNotification>(
+                            onNotification: (n) {
+                              if (n is OverscrollNotification &&
+                                  n.dragDetails != null &&
+                                  n.overscroll < 0) {
+                                _pull -= n.overscroll;
+                                if (_pull > 70) {
+                                  _pull = 0;
+                                  _dragEnd(400);
+                                }
+                              } else if (n is ScrollUpdateNotification &&
+                                  n.dragDetails != null &&
+                                  (n.scrollDelta ?? 0) > 0 &&
+                                  !_full) {
+                                setState(() => _full = true);
+                              } else if (n is ScrollEndNotification) {
+                                _pull = 0;
+                              }
+                              return false;
+                            },
+                            child: _queueList(items, current),
+                          ),
+              ),
+          ]),
+        ),
       ),
     );
   }

@@ -29,18 +29,42 @@ String? _friendHere(Map r) {
 }
 
 (Color, Color, InIconData, String) _gameLook(String? g) => switch (g) {
-      'chess' => (const Color(0xFF000000), const Color(0xFFE8C48A),
-          InIcons.game, 'Chess'),
-      'ludo' => (const Color(0xFF000000), const Color(0xFFFFFFFF),
-          InIcons.dice, 'Ludo'),
-      'uno' => (const Color(0xFF000000), const Color(0xFFE8112D),
-          InIcons.ticket, 'UNO'),
-      'tictactoe' => (const Color(0xFF000000), const Color(0xFFFFFFFF),
-          InIcons.hash, 'Tic Tac Toe'),
-      'truth_or_dare' => (const Color(0xFF000000), const Color(0xFFFFFFFF),
-          InIcons.flame, 'Truth or Dare'),
-      _ => (const Color(0xFF000000), const Color(0xFFFFFFFF), InIcons.game,
-          'Game'),
+      'chess' => (
+          const Color(0xFF000000),
+          const Color(0xFFE8C48A),
+          InIcons.game,
+          'Chess'
+        ),
+      'ludo' => (
+          const Color(0xFF000000),
+          const Color(0xFFFFFFFF),
+          InIcons.dice,
+          'Ludo'
+        ),
+      'uno' => (
+          const Color(0xFF000000),
+          const Color(0xFFE8112D),
+          InIcons.ticket,
+          'UNO'
+        ),
+      'tictactoe' => (
+          const Color(0xFF000000),
+          const Color(0xFFFFFFFF),
+          InIcons.hash,
+          'Tic Tac Toe'
+        ),
+      'truth_or_dare' => (
+          const Color(0xFF000000),
+          const Color(0xFFFFFFFF),
+          InIcons.flame,
+          'Truth or Dare'
+        ),
+      _ => (
+          const Color(0xFF000000),
+          const Color(0xFFFFFFFF),
+          InIcons.game,
+          'Game'
+        ),
     };
 
 String _sourceLabel(String? s) => switch (s) {
@@ -174,8 +198,7 @@ class _Cover extends StatelessWidget {
           color: bg,
           child: Stack(children: [
             Center(child: InIcon(icon, size: tall ? 44 : 34, color: fg)),
-            Positioned(
-                left: 7, top: 7, child: _Chip(label, color: fg)),
+            Positioned(left: 7, top: 7, child: _Chip(label, color: fg)),
           ]),
         );
       case 'voice':
@@ -198,8 +221,8 @@ class _Cover extends StatelessWidget {
             const Positioned(
                 left: 7,
                 top: 7,
-                child: _Chip('Talk',
-                    icon: InIcons.mic, color: Color(0xFFFFFFFF))),
+                child:
+                    _Chip('Talk', icon: InIcons.mic, color: Color(0xFFFFFFFF))),
           ]),
         );
       case 'live':
@@ -218,8 +241,7 @@ class _Cover extends StatelessWidget {
             Positioned(
                 left: 7,
                 bottom: 7,
-                child:
-                    _Chip(_short(_count(r)), icon: InIcons.eye)),
+                child: _Chip(_short(_count(r)), icon: InIcons.eye)),
           ]),
         );
       default:
@@ -253,10 +275,7 @@ class _Cover extends StatelessWidget {
               ),
             ),
             if (dur > 0 && pos >= 0 && pos <= dur)
-              Positioned(
-                  right: 6,
-                  bottom: 8,
-                  child: _Chip(_clock(dur - pos))),
+              Positioned(right: 6, bottom: 8, child: _Chip(_clock(dur - pos))),
             if (dur > 0)
               Positioned(
                 left: 0,
@@ -319,17 +338,16 @@ List<Widget> _details(Map<String, dynamic> r) {
       final seats = game?['seats'] as int?;
       final status = game?['status'] as String?;
       final open = seats != null ? seats - players : null;
-      final playingIds =
-          ((game?['playerIds'] as List?) ?? const []).toSet();
+      final playingIds = ((game?['playerIds'] as List?) ?? const []).toSet();
       final seated =
           people.where((m) => playingIds.contains(m['userId'])).toList();
       final watching = (count - players).clamp(0, count);
       return [
-        facesLine(seats != null ? '$players of $seats seats' : '$players playing',
+        facesLine(
+            seats != null ? '$players of $seats seats' : '$players playing',
             who: seated),
         if (status == 'playing')
-          line(
-              'Playing${watching > 0 ? ' · $watching watching' : ''}',
+          line('Playing${watching > 0 ? ' · $watching watching' : ''}',
               color: const Color(0xFFFFD60A))
         else if (open != null && open > 0)
           line('$open seat${open == 1 ? '' : 's'} open', color: _kGreen)
@@ -427,7 +445,8 @@ class PopcornRoomCard extends StatelessWidget {
           onLongPress: onLongPress,
           child: SizedBox(
             height: 104,
-            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               SizedBox(width: 128, child: _Cover(room)),
               Expanded(
                 child: Padding(
@@ -479,30 +498,32 @@ class PopcornRoomTile extends StatelessWidget {
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-                color: _type(room) == 'live'
-                    ? const Color(0xFFFFFFFF)
-                    : _kLine)),
+                color:
+                    _type(room) == 'live' ? const Color(0xFFFFFFFF) : _kLine)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             AspectRatio(aspectRatio: 4 / 3, child: _Cover(room)),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(room['title'] as String? ?? 'Room',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600)),
-                if (details.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  details.last,
-                ],
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(room['title'] as String? ?? 'Room',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600)),
+                    if (details.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      details.last,
+                    ],
+                  ]),
             ),
           ]),
         ),
@@ -715,7 +736,8 @@ class PopcornPostCard extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [Color(0x00000000), Color(0xE6000000)]),
           ),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -748,8 +770,7 @@ class PopcornPostCard extends StatelessWidget {
         Positioned(
             left: 8,
             top: 8,
-            child: _tag('Watch party', const Color(0xFFFFFFFF),
-                icon: InIcons.play)),
+            child: _tag('Watch party', const Color(0xFFE8112D), icon: InIcons.play)),
         Positioned(
             right: 8,
             top: 8,
@@ -774,15 +795,13 @@ class PopcornPostCard extends StatelessWidget {
   }
 
   Widget _talk() {
-    final speakers =
-        _people(room).where((m) => m['onStage'] == true).toList();
+    final speakers = _people(room).where((m) => m['onStage'] == true).toList();
     final topic = (room['topic'] as String?)?.trim();
     final speaking = room['speakingName'] as String?;
     final listening = (_count(room) - speakers.length).clamp(0, 99999);
     Widget tile(Map<String, dynamic> m) {
       final first = ((m['name'] as String?) ?? '').split(' ').first;
-      final talking =
-          speaking != null && first == speaking.split(' ').first;
+      final talking = speaking != null && first == speaking.split(' ').first;
       final host = m['userId'] == room['hostId'];
       final url = m['avatarUrl'] as String?;
       return Column(children: [
@@ -877,9 +896,8 @@ class PopcornPostCard extends StatelessWidget {
             ? 'Waiting for $open more'
             : 'Ready';
     String seatName(int i) {
-      final n = ((byId[players[i]]?['name'] as String?) ?? 'Player')
-          .split(' ')
-          .first;
+      final n =
+          ((byId[players[i]]?['name'] as String?) ?? 'Player').split(' ').first;
       return players[i] == room['hostId'] ? '$n ★' : n;
     }
 
@@ -954,8 +972,7 @@ class PopcornPostCard extends StatelessWidget {
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-        child: Text(
-            '${players.length} of $seats seats · $watching watching',
+        child: Text('${players.length} of $seats seats · $watching watching',
             style: const TextStyle(color: _kDim, fontSize: 11)),
       ),
     ]);
@@ -1005,7 +1022,8 @@ class PopcornPostCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           onLongPress: onLongPress,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             if (header != null) header!,
             picture,
             Padding(
@@ -1031,7 +1049,11 @@ class PopcornPostCard extends StatelessWidget {
                                   Colors.white,
                                   Color(0x00FFFFFF)
                                 ],
-                                stops: [0, 0.85, 1]).createShader(r),
+                                stops: [
+                                  0,
+                                  0.85,
+                                  1
+                                ]).createShader(r),
                             blendMode: BlendMode.dstIn,
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,

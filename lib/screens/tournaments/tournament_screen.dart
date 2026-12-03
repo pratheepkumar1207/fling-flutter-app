@@ -50,7 +50,8 @@ class _TournamentScreenState extends State<TournamentScreen> {
   @override
   void initState() {
     super.initState();
-    live = TournamentLive(widget.tournamentId, context.read<SocketService>().socket);
+    live = TournamentLive(
+        widget.tournamentId, context.read<SocketService>().socket);
     live.addListener(_events);
     _tick = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
@@ -78,7 +79,8 @@ class _TournamentScreenState extends State<TournamentScreen> {
       live.finished = null;
       final trophy = fin['trophy'] as int? ?? 0;
       ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(
-          content: Text('You finished #${fin['place']}${trophy > 0 ? ' · +$trophy Trophy coins' : ''}')));
+          content: Text(
+              'You finished #${fin['place']}${trophy > 0 ? ' · +$trophy Trophy coins' : ''}')));
     }
   }
 
@@ -94,18 +96,26 @@ class _TournamentScreenState extends State<TournamentScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             const Text('🎲', style: TextStyle(fontSize: 34)),
             const SizedBox(height: 6),
-            Text(ym['final'] == true ? 'Your final is ready' : 'Your ${(ym['label'] as String? ?? 'table').toLowerCase()} is ready',
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            Text(
+                ym['final'] == true
+                    ? 'Your final is ready'
+                    : 'Your ${(ym['label'] as String? ?? 'table').toLowerCase()} is ready',
+                style:
+                    const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
-            Text('Round ${ym['round']} · join within 3 minutes or you’re out of this round',
-                textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textDim)),
+            Text(
+                'Round ${ym['round']} · join within 3 minutes or you’re out of this round',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.textDim)),
             const SizedBox(height: 14),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+                style: FilledButton.styleFrom(
+                    backgroundColor: _purple, foregroundColor: Colors.white),
                 onPressed: () => Navigator.of(sheet).pop(true),
-                child: Text(ym['final'] == true ? 'Go to the final' : 'Go to table'),
+                child: Text(
+                    ym['final'] == true ? 'Go to the final' : 'Go to table'),
               ),
             ),
           ]),
@@ -117,22 +127,30 @@ class _TournamentScreenState extends State<TournamentScreen> {
   }
 
   void _openRoom(String roomId) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => PartyScreen(roomId: roomId)));
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => PartyScreen(roomId: roomId)));
   }
 
-  Future<void> _post(String path, [Map<String, dynamic>? body, String? ok]) async {
+  Future<void> _post(String path,
+      [Map<String, dynamic>? body, String? ok]) async {
     setState(() => _busy = true);
     try {
-      await ApiClient.post('/tournaments/${widget.tournamentId}/$path', body: body ?? {});
+      await ApiClient.post('/tournaments/${widget.tournamentId}/$path',
+          body: body ?? {});
       await live.refresh();
       if (ok != null && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(content: Text(ok)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(insyncSnackBar(content: Text(ok)));
       }
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(content: Text(e.message)));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(insyncSnackBar(content: Text(e.message)));
+      }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(content: Text('Something went wrong. Try again.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            insyncSnackBar(content: Text('Something went wrong. Try again.')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -144,12 +162,14 @@ class _TournamentScreenState extends State<TournamentScreen> {
   void _share() {
     final d = live.data;
     showShareBottomSheet(context,
-        text: 'Join ${d?['title'] ?? 'my tournament'} on Insync · ${tourGameLabel(live.gameType)} · free entry',
+        text:
+            'Join ${d?['title'] ?? 'my tournament'} on Insync · ${tourGameLabel(live.gameType)} · free entry',
         url: '${ApiClient.baseUrl}/t/${widget.tournamentId}');
   }
 
   Future<void> _hostSheet() async {
-    final matches = live.currentMatches.where((m) => m['status'] == 'playing').toList();
+    final matches =
+        live.currentMatches.where((m) => m['status'] == 'playing').toList();
     final round = live.currentRound;
     await showModalBottomSheet<void>(
       context: context,
@@ -158,63 +178,85 @@ class _TournamentScreenState extends State<TournamentScreen> {
       builder: (sheet) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
-              child: Text('Host panel', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-            ),
-            if (live.status == 'running') ...[
-              const Padding(
-                padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
-                child: Text('📌 Pin a table for everyone',
-                    style: TextStyle(color: AppColors.textDim, fontSize: 12)),
-              ),
-              for (final m in matches)
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 12),
+                  child: Text('Host panel',
+                      style:
+                          TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+                if (live.status == 'running') ...[
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
+                    child: Text('📌 Pin a table for everyone',
+                        style:
+                            TextStyle(color: AppColors.textDim, fontSize: 12)),
+                  ),
+                  for (final m in matches)
+                    ListTile(
+                      dense: true,
+                      title: Text(m['label'] as String),
+                      trailing: live.data?['pinnedMatchId'] == m['id']
+                          ? const Text('📌')
+                          : null,
+                      onTap: () {
+                        Navigator.of(sheet).pop();
+                        _post(
+                            'pin',
+                            {
+                              'matchId': live.data?['pinnedMatchId'] == m['id']
+                                  ? null
+                                  : m['id']
+                            },
+                            'Pinned for everyone');
+                      },
+                    ),
+                  if (round?['breakUntil'] != null &&
+                      round?['extended'] != true)
+                    ListTile(
+                      leading: const Text('⏸', style: TextStyle(fontSize: 18)),
+                      title: const Text('Add 5 minutes to the break'),
+                      subtitle: const Text('Once a round',
+                          style: TextStyle(color: AppColors.textDim)),
+                      onTap: () {
+                        Navigator.of(sheet).pop();
+                        _post('extend', null, 'Break extended');
+                      },
+                    ),
+                ],
                 ListTile(
-                  dense: true,
-                  title: Text(m['label'] as String),
-                  trailing: live.data?['pinnedMatchId'] == m['id'] ? const Text('📌') : null,
+                  leading: const Text('🚫', style: TextStyle(fontSize: 18)),
+                  title: const Text('Remove someone'),
+                  subtitle: const Text('For bad behaviour',
+                      style: TextStyle(color: AppColors.textDim)),
                   onTap: () {
                     Navigator.of(sheet).pop();
-                    _post('pin', {'matchId': live.data?['pinnedMatchId'] == m['id'] ? null : m['id']}, 'Pinned for everyone');
+                    _removeSomeone();
                   },
                 ),
-              if (round?['breakUntil'] != null && round?['extended'] != true)
-                ListTile(
-                  leading: const Text('⏸', style: TextStyle(fontSize: 18)),
-                  title: const Text('Add 5 minutes to the break'),
-                  subtitle: const Text('Once a round', style: TextStyle(color: AppColors.textDim)),
-                  onTap: () {
-                    Navigator.of(sheet).pop();
-                    _post('extend', null, 'Break extended');
-                  },
+                if (live.status == 'open')
+                  ListTile(
+                    leading: const Text('✖️', style: TextStyle(fontSize: 18)),
+                    title: const Text('Cancel tournament',
+                        style: TextStyle(color: AppColors.danger)),
+                    subtitle: const Text('Your host fee is refunded',
+                        style: TextStyle(color: AppColors.textDim)),
+                    onTap: () {
+                      Navigator.of(sheet).pop();
+                      _post('cancel', null, 'Tournament cancelled');
+                    },
+                  ),
+                const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: Text(
+                      'You can’t pick tables or decide winners — that’s random and automatic.',
+                      style: TextStyle(
+                          color: AppColors.textFaint, fontSize: 11.5)),
                 ),
-            ],
-            ListTile(
-              leading: const Text('🚫', style: TextStyle(fontSize: 18)),
-              title: const Text('Remove someone'),
-              subtitle: const Text('For bad behaviour', style: TextStyle(color: AppColors.textDim)),
-              onTap: () {
-                Navigator.of(sheet).pop();
-                _removeSomeone();
-              },
-            ),
-            if (live.status == 'open')
-              ListTile(
-                leading: const Text('✖️', style: TextStyle(fontSize: 18)),
-                title: const Text('Cancel tournament', style: TextStyle(color: AppColors.danger)),
-                subtitle: const Text('Your host fee is refunded', style: TextStyle(color: AppColors.textDim)),
-                onTap: () {
-                  Navigator.of(sheet).pop();
-                  _post('cancel', null, 'Tournament cancelled');
-                },
-              ),
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('You can’t pick tables or decide winners — that’s random and automatic.',
-                  style: TextStyle(color: AppColors.textFaint, fontSize: 11.5)),
-            ),
-          ]),
+              ]),
         ),
       ),
     );
@@ -229,7 +271,10 @@ class _TournamentScreenState extends State<TournamentScreen> {
         child: ListView(shrinkWrap: true, children: [
           for (final p in others)
             ListTile(
-              leading: Avatar(src: p['avatarUrl'] as String?, name: p['name'] as String?, size: AvatarSize.sm),
+              leading: Avatar(
+                  src: p['avatarUrl'] as String?,
+                  name: p['name'] as String?,
+                  size: AvatarSize.sm),
               title: Text(p['name'] as String? ?? 'Player'),
               onTap: () => Navigator.of(sheet).pop(p['id'] as String),
             ),
@@ -249,7 +294,10 @@ class _TournamentScreenState extends State<TournamentScreen> {
           backgroundColor: Colors.black,
           appBar: AppBar(
             backgroundColor: Colors.black,
-            title: Text(d == null ? 'Tournament' : '${kTourGames[live.gameType]?.$1 ?? '🏆'} ${d['title']}',
+            title: Text(
+                d == null
+                    ? 'Tournament'
+                    : '${kTourGames[live.gameType]?.$1 ?? '🏆'} ${d['title']}',
                 overflow: TextOverflow.ellipsis),
             actions: [
               if (d != null)
@@ -257,7 +305,9 @@ class _TournamentScreenState extends State<TournamentScreen> {
                     tooltip: 'Share',
                     onPressed: _share,
                     icon: const InIcon(InIcons.share, color: AppColors.text)),
-              if (d != null && _isHost && (live.status == 'open' || live.status == 'running'))
+              if (d != null &&
+                  _isHost &&
+                  (live.status == 'open' || live.status == 'running'))
                 IconButton(
                     tooltip: 'Host panel',
                     onPressed: _hostSheet,
@@ -268,7 +318,8 @@ class _TournamentScreenState extends State<TournamentScreen> {
               ? Center(
                   child: live.error == null
                       ? const CircularProgressIndicator()
-                      : Text(live.error!, style: const TextStyle(color: AppColors.textDim)))
+                      : Text(live.error!,
+                          style: const TextStyle(color: AppColors.textDim)))
               : switch (live.status) {
                   'open' => _waiting(d),
                   'running' => _running(d),
@@ -281,7 +332,9 @@ class _TournamentScreenState extends State<TournamentScreen> {
 
   // ---------------- before it starts ----------------
   Widget _waiting(Map<String, dynamic> d) {
-    final startsAt = DateTime.tryParse(d['startsAt'] as String? ?? '')?.toLocal() ?? DateTime.now();
+    final startsAt =
+        DateTime.tryParse(d['startsAt'] as String? ?? '')?.toLocal() ??
+            DateTime.now();
     final players = live.players;
     final joined = players.any((p) => p['id'] == _me);
     final full = players.length >= (d['size'] as int? ?? 0);
@@ -290,8 +343,11 @@ class _TournamentScreenState extends State<TournamentScreen> {
       Center(
         child: Column(children: [
           const Text('Starts in', style: TextStyle(color: AppColors.textDim)),
-          Text(tourCountdown(startsAt), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
-          Text(_when(startsAt), style: const TextStyle(color: AppColors.textDim, fontSize: 12)),
+          Text(tourCountdown(startsAt),
+              style:
+                  const TextStyle(fontSize: 34, fontWeight: FontWeight.w700)),
+          Text(_when(startsAt),
+              style: const TextStyle(color: AppColors.textDim, fontSize: 12)),
         ]),
       ),
       const SizedBox(height: 14),
@@ -300,7 +356,9 @@ class _TournamentScreenState extends State<TournamentScreen> {
             child: Text(joined ? '✅ You’re in' : '🎟️ Free to enter',
                 style: const TextStyle(fontWeight: FontWeight.w700))),
         if (joined)
-          TextButton(onPressed: _busy ? null : () => _post('leave', null, 'You left'), child: const Text('Leave')),
+          TextButton(
+              onPressed: _busy ? null : () => _post('leave', null, 'You left'),
+              child: const Text('Leave')),
       ])),
       const SizedBox(height: 10),
       Text('Joined · ${players.length} of ${d['size']}',
@@ -311,20 +369,30 @@ class _TournamentScreenState extends State<TournamentScreen> {
           SizedBox(
             width: 52,
             child: Column(children: [
-              Avatar(src: p['avatarUrl'] as String?, name: p['name'] as String?, size: AvatarSize.md),
+              Avatar(
+                  src: p['avatarUrl'] as String?,
+                  name: p['name'] as String?,
+                  size: AvatarSize.md),
               const SizedBox(height: 2),
               Text((p['name'] as String? ?? '').split(' ').first,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11)),
             ]),
           ),
       ]),
       const SizedBox(height: 14),
-      _rule('🎲', 'Tables are picked at random when it starts, and again every round'),
-      _rule('📏', isPairs
-          ? '1 vs 1 knockout${live.gameType == 'tictactoe' ? ' · best of 3' : ' · 10 min chess clock each'}'
-          : 'Tables of 4 · top players go through · ${d['turnSec'] ?? 20} s a turn'),
-      _rule('⏱', 'Each round ends by ${d['limitMin']} minutes · no-shows after 3 minutes are out'),
-      _rule('🏆', 'Prizes: 🥇 ${_prize(0)} · 🥈 ${_prize(1)} · 🥉 ${_prize(2)} · 4th ${_prize(3)} Trophy coins'),
+      _rule('🎲',
+          'Tables are picked at random when it starts, and again every round'),
+      _rule(
+          '📏',
+          isPairs
+              ? '1 vs 1 knockout${live.gameType == 'tictactoe' ? ' · best of 3' : ' · 10 min chess clock each'}'
+              : 'Tables of 4 · top players go through · ${d['turnSec'] ?? 20} s a turn'),
+      _rule('⏱',
+          'Each round ends by ${d['limitMin']} minutes · no-shows after 3 minutes are out'),
+      _rule('🏆',
+          'Prizes: 🥇 ${_prize(0)} · 🥈 ${_prize(1)} · 🥉 ${_prize(2)} · 4th ${_prize(3)} Trophy coins'),
       _rule('🔔', 'We’ll remind you 10 minutes before'),
       const SizedBox(height: 4),
       Text('Fewer than ${d['minPlayers'] ?? 8} at start time = cancelled',
@@ -333,8 +401,11 @@ class _TournamentScreenState extends State<TournamentScreen> {
       if (!joined)
         FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: _purple, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(46)),
-          onPressed: _busy || full ? null : () => _post('join', null, 'You’re in!'),
+              backgroundColor: _purple,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(46)),
+          onPressed:
+              _busy || full ? null : () => _post('join', null, 'You’re in!'),
           child: Text(full ? 'Full' : 'Join · free'),
         ),
       const SizedBox(height: 8),
@@ -350,7 +421,8 @@ class _TournamentScreenState extends State<TournamentScreen> {
     ]);
   }
 
-  String _prize(int i) => '${((live.data?['prizes'] as List?) ?? const [300, 150, 50, 50])[i]}';
+  String _prize(int i) =>
+      '${((live.data?['prizes'] as List?) ?? const [300, 150, 50, 50])[i]}';
 
   String _when(DateTime t) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -380,9 +452,11 @@ class _TournamentScreenState extends State<TournamentScreen> {
   // ---------------- while it runs ----------------
   Widget _running(Map<String, dynamic> d) {
     final round = live.currentRound;
-    final breakUntil = DateTime.tryParse(round?['breakUntil'] as String? ?? '')?.toLocal();
+    final breakUntil =
+        DateTime.tryParse(round?['breakUntil'] as String? ?? '')?.toLocal();
     final inBreak = round?['status'] == 'done' && breakUntil != null;
-    final endsAt = DateTime.tryParse(round?['endsAt'] as String? ?? '')?.toLocal();
+    final endsAt =
+        DateTime.tryParse(round?['endsAt'] as String? ?? '')?.toLocal();
     final mine = live.myMatch(_me);
     final tabs = [live.isPairs ? 'Bracket' : 'Tables', 'Watch', 'Chat'];
     return Column(children: [
@@ -392,25 +466,32 @@ class _TournamentScreenState extends State<TournamentScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
             decoration: BoxDecoration(
-              color: inBreak ? const Color(0xFF000000) : const Color(0xFF4F141B),
+              color:
+                  inBreak ? const Color(0xFF000000) : const Color(0xFF4F141B),
               borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: inBreak ? AppColors.border : const Color(0xFFBB1528)),
+              border: Border.all(
+                  color: inBreak ? AppColors.border : const Color(0xFFBB1528)),
             ),
             child: Text(
                 inBreak
                     ? 'Break · next round in ${tourCountdown(breakUntil)}'
                     : '● Round ${round?['n']}${round?['final'] == true ? ' · Final' : ''}',
-                style: TextStyle(fontSize: 11.5, color: inBreak ? AppColors.text : const Color(0xFFFABEC5))),
+                style: TextStyle(
+                    fontSize: 11.5,
+                    color: inBreak ? AppColors.text : const Color(0xFFFABEC5))),
           ),
           const SizedBox(width: 8),
           if (!inBreak && endsAt != null)
-            Text('ends by ${tourCountdown(endsAt)}', style: const TextStyle(color: AppColors.textDim, fontSize: 11.5)),
+            Text('ends by ${tourCountdown(endsAt)}',
+                style:
+                    const TextStyle(color: AppColors.textDim, fontSize: 11.5)),
           const Spacer(),
           if (d['hallRoomId'] != null)
             TextButton.icon(
               onPressed: () => _openRoom(d['hallRoomId'] as String),
               icon: const InIcon(InIcons.mic, size: 16, color: AppColors.text),
-              label: const Text('Hall voice', style: TextStyle(color: AppColors.text, fontSize: 12)),
+              label: const Text('Hall voice',
+                  style: TextStyle(color: AppColors.text, fontSize: 12)),
             ),
         ]),
       ),
@@ -420,13 +501,15 @@ class _TournamentScreenState extends State<TournamentScreen> {
           child: Material(
             color: const Color(0xFF000000),
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12), side: const BorderSide(color: _purpleLine)),
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: _purpleLine)),
             child: ListTile(
               dense: true,
               leading: const Text('🎮', style: TextStyle(fontSize: 18)),
               title: Text('You’re playing · ${mine['label']}'),
               trailing: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: _purple, foregroundColor: Colors.white),
+                style: FilledButton.styleFrom(
+                    backgroundColor: _purple, foregroundColor: Colors.white),
                 onPressed: () => _openRoom(mine['roomId'] as String),
                 child: const Text('Go'),
               ),
@@ -444,9 +527,12 @@ class _TournamentScreenState extends State<TournamentScreen> {
                 selected: _tab == i,
                 onSelected: (_) => setState(() => _tab = i),
                 selectedColor: const Color(0xFFFFFFFF),
-                backgroundColor: const Color(0xFFFFFFFF),
-                labelStyle: TextStyle(color: _tab == i ? const Color(0xFFFFFFFF) : AppColors.text, fontSize: 12.5),
-                side: BorderSide(color: _tab == i ? _purpleLine : AppColors.border),
+                backgroundColor: const Color(0xFF000000),
+                labelStyle: TextStyle(
+                    color: _tab == i ? const Color(0xFF000000) : AppColors.text,
+                    fontSize: 12.5),
+                side: BorderSide(
+                    color: _tab == i ? _purpleLine : AppColors.border),
                 showCheckmark: false,
               ),
             ),
@@ -474,13 +560,16 @@ class _TournamentScreenState extends State<TournamentScreen> {
             padding: const EdgeInsets.only(right: 12),
             child: SizedBox(
               width: 150,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r['final'] == true ? 'Final' : 'Round ${r['n']}',
-                    style: const TextStyle(color: AppColors.textDim, fontSize: 12)),
-                const SizedBox(height: 6),
-                for (final m in (r['matches'] as List).cast<Map>())
-                  _matchBox(Map<String, dynamic>.from(m)),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(r['final'] == true ? 'Final' : 'Round ${r['n']}',
+                        style: const TextStyle(
+                            color: AppColors.textDim, fontSize: 12)),
+                    const SizedBox(height: 6),
+                    for (final m in (r['matches'] as List).cast<Map>())
+                      _matchBox(Map<String, dynamic>.from(m)),
+                  ]),
             ),
           ),
         const Padding(
@@ -516,22 +605,31 @@ class _TournamentScreenState extends State<TournamentScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      color: ranking.isNotEmpty && ranking.first == uid && !live_
-                          ? _gold
-                          : dropped.contains(uid)
-                              ? AppColors.textFaint
-                              : AppColors.text,
+                      color:
+                          ranking.isNotEmpty && ranking.first == uid && !live_
+                              ? _gold
+                              : dropped.contains(uid)
+                                  ? AppColors.textFaint
+                                  : AppColors.text,
                     )),
               ),
-              Text(m['bye'] == true ? 'free pass' : (dropped.contains(uid) ? '–' : '${score[uid] ?? 0}'),
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.textDim)),
+              Text(
+                  m['bye'] == true
+                      ? 'free pass'
+                      : (dropped.contains(uid) ? '–' : '${score[uid] ?? 0}'),
+                  style: const TextStyle(
+                      fontSize: 11.5, color: AppColors.textDim)),
             ]),
           if (live_)
             const Align(
                 alignment: Alignment.centerRight,
-                child: Text('● live · watch', style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 10.5))),
+                child: Text('● live · watch',
+                    style:
+                        TextStyle(color: Color(0xFFFFFFFF), fontSize: 10.5))),
           if (m['note'] != null)
-            Text(m['note'] as String, style: const TextStyle(color: AppColors.textFaint, fontSize: 10.5)),
+            Text(m['note'] as String,
+                style: const TextStyle(
+                    color: AppColors.textFaint, fontSize: 10.5)),
         ]),
       ),
     );
@@ -547,7 +645,8 @@ class _TournamentScreenState extends State<TournamentScreen> {
                 : 'Round ${r['n']} · top ${r['advance']} of each table go${r['advance'] == 1 ? 'es' : ''} through',
             style: const TextStyle(color: AppColors.textDim, fontSize: 12)),
         const SizedBox(height: 6),
-        for (final m in (r['matches'] as List).cast<Map>()) _tableCard(Map<String, dynamic>.from(m), r),
+        for (final m in (r['matches'] as List).cast<Map>())
+          _tableCard(Map<String, dynamic>.from(m), r),
         const SizedBox(height: 10),
       ],
     ]);
@@ -558,7 +657,10 @@ class _TournamentScreenState extends State<TournamentScreen> {
     final ranking = (m['ranking'] as List).cast<String>();
     final dropped = (m['dropped'] as List).cast<String>();
     final done = m['status'] == 'done';
-    final through = ranking.where((u) => !dropped.contains(u)).take(r['advance'] as int? ?? 1).toSet();
+    final through = ranking
+        .where((u) => !dropped.contains(u))
+        .take(r['advance'] as int? ?? 1)
+        .toSet();
     return GestureDetector(
       onTap: done ? null : () => setState(() => _tab = 1),
       child: Container(
@@ -571,9 +673,13 @@ class _TournamentScreenState extends State<TournamentScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text(m['label'] as String, style: const TextStyle(fontWeight: FontWeight.w700))),
+            Expanded(
+                child: Text(m['label'] as String,
+                    style: const TextStyle(fontWeight: FontWeight.w700))),
             Text(done ? 'Done' : '● live · watch',
-                style: TextStyle(fontSize: 11.5, color: done ? _gold : const Color(0xFFFFFFFF))),
+                style: TextStyle(
+                    fontSize: 11.5,
+                    color: done ? _gold : const Color(0xFFFFFFFF))),
           ]),
           const SizedBox(height: 4),
           Wrap(spacing: 10, children: [
@@ -589,7 +695,9 @@ class _TournamentScreenState extends State<TournamentScreen> {
                               : AppColors.text)),
           ]),
           if (m['note'] != null)
-            Text(m['note'] as String, style: const TextStyle(color: AppColors.textFaint, fontSize: 11)),
+            Text(m['note'] as String,
+                style:
+                    const TextStyle(color: AppColors.textFaint, fontSize: 11)),
         ]),
       ),
     );
@@ -600,7 +708,9 @@ class _TournamentScreenState extends State<TournamentScreen> {
     return Column(children: [
       Expanded(
         child: lines.isEmpty
-            ? const Center(child: Text('Say hi to the Hall', style: TextStyle(color: AppColors.textDim)))
+            ? const Center(
+                child: Text('Say hi to the Hall',
+                    style: TextStyle(color: AppColors.textDim)))
             : ListView.builder(
                 reverse: true,
                 padding: const EdgeInsets.all(12),
@@ -609,18 +719,25 @@ class _TournamentScreenState extends State<TournamentScreen> {
                   final l = lines[lines.length - 1 - i];
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 6),
-                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Avatar(src: l['avatarUrl'] as String?, name: l['name'] as String?, size: AvatarSize.sm),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text.rich(TextSpan(children: [
-                          TextSpan(
-                              text: '${(l['name'] as String? ?? '').split(' ').first}: ',
-                              style: const TextStyle(fontWeight: FontWeight.w700)),
-                          TextSpan(text: l['text'] as String? ?? ''),
-                        ])),
-                      ),
-                    ]),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Avatar(
+                              src: l['avatarUrl'] as String?,
+                              name: l['name'] as String?,
+                              size: AvatarSize.sm),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text.rich(TextSpan(children: [
+                              TextSpan(
+                                  text:
+                                      '${(l['name'] as String? ?? '').split(' ').first}: ',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              TextSpan(text: l['text'] as String? ?? ''),
+                            ])),
+                          ),
+                        ]),
                   );
                 },
               ),
@@ -635,10 +752,13 @@ class _TournamentScreenState extends State<TournamentScreen> {
                 controller: _chat,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _sendChat(),
-                decoration: const InputDecoration(hintText: 'Say something…', isDense: true),
+                decoration: const InputDecoration(
+                    hintText: 'Say something…', isDense: true),
               ),
             ),
-            IconButton(onPressed: _sendChat, icon: const InIcon(InIcons.send, color: AppColors.text)),
+            IconButton(
+                onPressed: _sendChat,
+                icon: const InIcon(InIcons.send, color: AppColors.text)),
           ]),
         ),
       ),
@@ -656,8 +776,10 @@ class _TournamentScreenState extends State<TournamentScreen> {
       return const Center(
         child: Padding(
           padding: EdgeInsets.all(24),
-          child: Text('This tournament was cancelled.\nFewer than 8 players joined, or the host cancelled it.',
-              textAlign: TextAlign.center, style: TextStyle(color: AppColors.textDim)),
+          child: Text(
+              'This tournament was cancelled.\nFewer than 8 players joined, or the host cancelled it.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.textDim)),
         ),
       );
     }
@@ -668,7 +790,10 @@ class _TournamentScreenState extends State<TournamentScreen> {
       final r = at(place);
       final uid = r?['userId'] as String?;
       return Column(mainAxisSize: MainAxisSize.min, children: [
-        Avatar(src: live.avatarOf(uid), name: live.nameOf(uid), size: place == 1 ? AvatarSize.lg : AvatarSize.md),
+        Avatar(
+            src: live.avatarOf(uid),
+            name: live.nameOf(uid),
+            size: place == 1 ? AvatarSize.lg : AvatarSize.md),
         const SizedBox(height: 4),
         Container(
           width: 76,
@@ -679,23 +804,30 @@ class _TournamentScreenState extends State<TournamentScreen> {
             color: place == 1 ? _goldBg : const Color(0xFF000000),
             borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
           ),
-          child: Text('$medal\n${uid == null ? '—' : (uid == _me ? 'You' : live.nameOf(uid).split(' ').first)}',
+          child: Text(
+              '$medal\n${uid == null ? '—' : (uid == _me ? 'You' : live.nameOf(uid).split(' ').first)}',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: place == 1 ? _gold : AppColors.text)),
+              style: TextStyle(
+                  fontSize: 12, color: place == 1 ? _gold : AppColors.text)),
         ),
       ]);
     }
 
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const Center(child: Text('Final results', style: TextStyle(color: AppColors.textDim))),
+      const Center(
+          child: Text('Final results',
+              style: TextStyle(color: AppColors.textDim))),
       const SizedBox(height: 12),
-      Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-        step(2, 70, '🥈'),
-        const SizedBox(width: 8),
-        step(1, 100, '🥇'),
-        const SizedBox(width: 8),
-        step(3, 52, '🥉'),
-      ]),
+      Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            step(2, 70, '🥈'),
+            const SizedBox(width: 8),
+            step(1, 100, '🥇'),
+            const SizedBox(width: 8),
+            step(3, 52, '🥉'),
+          ]),
       const SizedBox(height: 16),
       if (d['prizesHeld'] == true)
         Padding(
@@ -709,15 +841,19 @@ class _TournamentScreenState extends State<TournamentScreen> {
       if (mine != null && (mine['trophy'] as int? ?? 0) > 0)
         _card(
           Column(children: [
-            Text('+${mine['trophy']} 🏆', style: const TextStyle(color: _gold, fontSize: 22, fontWeight: FontWeight.w700)),
-            const Text('Trophy coins added · only for VIP', style: TextStyle(color: _gold, fontSize: 12)),
+            Text('+${mine['trophy']} 🏆',
+                style: const TextStyle(
+                    color: _gold, fontSize: 22, fontWeight: FontWeight.w700)),
+            const Text('Trophy coins added · only for VIP',
+                style: TextStyle(color: _gold, fontSize: 12)),
           ]),
           border: _goldLine,
           color: const Color(0xFF1E1A10),
         ),
       if (mine?['place'] == 1) ...[
         const SizedBox(height: 8),
-        _card(Text('🎖️  ${kTourGames[live.gameType]?.$2 ?? ''} Champion badge added to your profile')),
+        _card(Text(
+            '🎖️  ${kTourGames[live.gameType]?.$2 ?? ''} Champion badge added to your profile')),
       ],
       const SizedBox(height: 8),
       for (final r in results)
@@ -731,8 +867,11 @@ class _TournamentScreenState extends State<TournamentScreen> {
       if (mine != null && (mine['trophy'] as int? ?? 0) > 0)
         FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: _purple, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(46)),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VipStoreScreen())),
+              backgroundColor: _purple,
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(46)),
+          onPressed: () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const VipStoreScreen())),
           child: const Text('Use for VIP'),
         ),
       const SizedBox(height: 8),
