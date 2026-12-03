@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
@@ -807,6 +809,8 @@ class PopcornPickScope extends InheritedWidget {
 /// Popcorn screens, where a tap queues the video. [onPick] gets one video,
 /// [onPickAll] a whole list (Play all / Shuffle). Picking goes back to
 /// where the library was opened from first.
+bool _libraryOpening = false;
+
 Future<void> openPopcornLibrary(
   BuildContext context, {
   required String section, // history | liked | playlists | watchLater
@@ -851,21 +855,66 @@ Future<void> openPopcornLibrary(
   void push(Widget w) =>
       navigator.push(MaterialPageRoute(builder: (_) => scope(w)));
 
+  // Opens right away with a spinner (the server can take a while to wake),
+  // then shows the screen; tapping again meanwhile doesn't open a second.
+  if (_libraryOpening) return;
+  _libraryOpening = true;
+  final title = switch (section) {
+    'history' => 'History',
+    'liked' => 'Liked',
+    'watchLater' => 'Watch later',
+    _ => 'Playlists',
+  };
+  final loaded = Completer<Widget>();
+  navigator.push(MaterialPageRoute(
+    builder: (_) => scope(FutureBuilder<Widget>(
+      future: loaded.future,
+      builder: (context, snap) =>
+          snap.data ??
+          Scaffold(
+            backgroundColor: Colors.black,
+            appBar: AppBar(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                title: Text(title)),
+            body: const Center(
+                child: CircularProgressIndicator(color: AppColors.primary)),
+          ),
+    )),
+  ));
+  try {
+    loaded.complete(await _libraryScreen(section,
+        songs: songs,
+        music: music,
+        playlistScreen: playlistScreen,
+        push: push));
+  } finally {
+    _libraryOpening = false;
+  }
+}
+
+Future<Widget> _libraryScreen(
+  String section, {
+  required Future<List<Song>> Function(String path) songs,
+  required bool music,
+  required Widget Function(Playlist p, {bool heart}) playlistScreen,
+  required void Function(Widget w) push,
+}) async {
   switch (section) {
     case 'history':
-      push(_HistoryAllScreen(
-          history: await songs('/song-history'), onChanged: () {}));
+      return _HistoryAllScreen(
+          history: await songs('/song-history'), onChanged: () {});
     case 'watchLater':
-      push(_SongListScreen(
+      return _SongListScreen(
           title: 'Watch later',
           songs: await songs('/watch-later'),
           removePath: '/watch-later',
-          onChanged: () {}));
+          onChanged: () {});
     case 'liked':
-      push(playlistScreen(
+      return playlistScreen(
           Playlist(
               id: 'liked', name: 'Liked', songs: await songs('/liked-songs')),
-          heart: true));
+          heart: true);
     default:
       final liked = await songs('/liked-songs');
       List<Playlist> lists = [];
@@ -876,7 +925,7 @@ Future<void> openPopcornLibrary(
                 .map((e) => Playlist.fromJson(e as Map<String, dynamic>))
                 .toList();
       } catch (_) {}
-      push(_PlaylistsAllScreen(
+      return _PlaylistsAllScreen(
         liked: liked,
         playlists: lists,
         onOpenLiked: () => push(playlistScreen(
@@ -888,6 +937,6 @@ Future<void> openPopcornLibrary(
           await ApiClient.post('/playlists', body: {'name': name})
               .catchError((_) => null);
         },
-      ));
+      );
   }
 }

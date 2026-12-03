@@ -33,15 +33,22 @@ class AppImage extends StatelessWidget {
   // redrew (e.g. your photo in Chat when switching tabs). Same bytes ->
   // same MemoryImage -> Flutter's image cache hits, no blink.
   static final _decoded = <String, Uint8List>{};
-  static const _maxDecoded = 120;
+  static int _decodedBytes = 0;
+  // Up to ~40 MB of decoded photos; the oldest go first.
+  static const _maxDecodedBytes = 40 * 1024 * 1024;
 
   static Uint8List? _decodeDataUri(String uri) {
     final hit = _decoded.remove(uri);
     if (hit != null) return _decoded[uri] = hit; // most recent last
     final bytes = _decodeFresh(uri);
-    if (bytes != null) {
+    // One huge picture isn't kept at all.
+    if (bytes != null && bytes.length <= _maxDecodedBytes ~/ 4) {
       _decoded[uri] = bytes;
-      if (_decoded.length > _maxDecoded) _decoded.remove(_decoded.keys.first);
+      _decodedBytes += bytes.length;
+      while (_decodedBytes > _maxDecodedBytes && _decoded.isNotEmpty) {
+        final oldest = _decoded.keys.first;
+        _decodedBytes -= _decoded.remove(oldest)!.length;
+      }
     }
     return bytes;
   }

@@ -537,19 +537,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _showSnack('Couldn’t save the order');
               }
             },
-            visibilityChip: !p.isOwner ? null : DropdownButton<String>(
-              value: p.visibility,
-              dropdownColor: const Color(0xFF000000),
-              underline: const SizedBox.shrink(),
-              style: const TextStyle(color: Colors.white, fontSize: 12.5),
-              items: kVisibilityLabels.entries
-                  .map((e) =>
-                      DropdownMenuItem(value: e.key, child: Text(e.value)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) _updateVisibility(p.id, v);
-              },
-            ),
+            visibilityChip: !p.isOwner
+                ? null
+                : DropdownButton<String>(
+                    value: p.visibility,
+                    dropdownColor: const Color(0xFF000000),
+                    underline: const SizedBox.shrink(),
+                    style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                    items: kVisibilityLabels.entries
+                        .map((e) => DropdownMenuItem(
+                            value: e.key, child: Text(e.value)))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v != null) _updateVisibility(p.id, v);
+                    },
+                  ),
           ),
         ),
       );
@@ -1139,19 +1141,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _addSongToPlaylist(p.id),
               ),
-              DropdownButton<String>(
-                value: p.visibility,
-                dropdownColor: AppColors.surface2,
-                underline: const SizedBox.shrink(),
-                style: const TextStyle(color: AppColors.textDim, fontSize: 12),
-                items: kVisibilityLabels.entries
-                    .map((e) =>
-                        DropdownMenuItem(value: e.key, child: Text(e.value)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) _updateVisibility(p.id, v);
-                },
-              ),
+              if (p.isOwner)
+                DropdownButton<String>(
+                  value: p.visibility,
+                  dropdownColor: AppColors.surface2,
+                  underline: const SizedBox.shrink(),
+                  style:
+                      const TextStyle(color: AppColors.textDim, fontSize: 12),
+                  items: kVisibilityLabels.entries
+                      .map((e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.value)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) _updateVisibility(p.id, v);
+                  },
+                ),
             ],
           ),
           Text('${p.songs.length} song${p.songs.length == 1 ? '' : 's'}',

@@ -40,7 +40,8 @@ class _PopcornRecapScreenState extends State<PopcornRecapScreen> {
     setState(() => _loading = true);
     final key = DateFormat('yyyy-MM').format(_month);
     try {
-      final d = await ApiClient.get('/song-history/recap?month=$key')
+      final d = await ApiClient.get(
+              '/song-history/recap?month=$key&tz=${DateTime.now().timeZoneOffset.inMinutes}')
           as Map<String, dynamic>;
       if (mounted) setState(() => _data = d);
     } catch (_) {
