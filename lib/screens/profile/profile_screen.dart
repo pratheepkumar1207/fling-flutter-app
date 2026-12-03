@@ -1,3 +1,4 @@
+import '../../widgets/playlist_people.dart';
 import '../../widgets/profile_song_chip.dart';
 import '../achievements/achievements_screen.dart';
 import '../experience/experience_hub.dart' show CreatorStudioScreen;
@@ -515,6 +516,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onAdd: (s) => playSongSmart(context, s),
             onAddAll: (songs) => playPlaylistSmart(context, songs),
             onAddSongs: () => _addSongToPlaylist(p.id),
+            people: PlaylistPeople(
+                playlist: p,
+                myName: context.read<AuthProvider>().user?.name,
+                myAvatar: context.read<AuthProvider>().user?.avatarUrl,
+                onChanged: _loadAll),
             onRemoveSong: (s) async {
               if (s.id != null) await _removeSongFromPlaylist(p.id, s.id!);
             },
@@ -531,7 +537,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 _showSnack('Couldn’t save the order');
               }
             },
-            visibilityChip: DropdownButton<String>(
+            visibilityChip: !p.isOwner ? null : DropdownButton<String>(
               value: p.visibility,
               dropdownColor: const Color(0xFF000000),
               underline: const SizedBox.shrink(),

@@ -116,6 +116,21 @@ class _ReelCardState extends State<_ReelCard>
   bool _followTapped = false;
   bool _followGone = false;
 
+  // Counts move as soon as you act: saved now vs. when the reel loaded,
+  // and your own repost or share this session.
+  late final bool _savedAtLoad = widget.post.savedByMe;
+  int _repostBump = 0;
+  int _shareBump = 0;
+
+  void _share(Post post) {
+    showShareBottomSheet(context,
+        text: post.text, url: '${ApiClient.baseUrl}/p/${post.id}');
+    if (_shareBump == 0) {
+      setState(() => _shareBump = 1);
+      ApiClient.post('/feed/${post.id}/share').catchError((_) => null);
+    }
+  }
+
   /// People followed from a reel this session: their other reels, and this
   /// one after scrolling away and back, don't offer Follow again.
   static final Set<String> _followedHere = {};
@@ -158,6 +173,9 @@ class _ReelCardState extends State<_ReelCard>
         ),
       );
 
+  // Nothing yet: just the icon, like Instagram.
+  static String? _countOrNull(int n) => n <= 0 ? null : _count(n);
+
   static String _count(int n) => n >= 1000000
       ? '${(n / 1000000).toStringAsFixed(n < 10000000 ? 1 : 0)}M'
       : n >= 1000
@@ -179,7 +197,9 @@ class _ReelCardState extends State<_ReelCard>
 
   void _repost(Post post, {bool toStory = false}) =>
       showPostComposerSheet(context,
-          onPosted: () {},
+          onPosted: () {
+            if (!toStory && mounted) setState(() => _repostBump = 1);
+          },
           initialIsStory: toStory,
           repostOf: {
             'id': post.id,
@@ -512,13 +532,13 @@ class _ReelCardState extends State<_ReelCard>
                     _ReelIconButton(
                       icon: InIcons.reelRepost,
                       onTap: () => _repost(post),
+                      label: _countOrNull(post.repostsCount + _repostBump),
                       semantics: 'Repost',
                     ),
                   _ReelIconButton(
                     icon: InIcons.reelSend,
-                    onTap: () => showShareBottomSheet(context,
-                        text: post.text,
-                        url: '${ApiClient.baseUrl}/p/${post.id}'),
+                    onTap: () => _share(post),
+                    label: _countOrNull(post.sharesCount + _shareBump),
                     semantics: 'Share',
                   ),
                   _ReelIconButton(
@@ -526,6 +546,9 @@ class _ReelCardState extends State<_ReelCard>
                     active: post.savedByMe,
                     activeColor: Colors.white,
                     onTap: () => widget.onSave(post),
+                    label: _countOrNull(post.savesCount -
+                        (_savedAtLoad ? 1 : 0) +
+                        (post.savedByMe ? 1 : 0)),
                     semantics: post.savedByMe ? 'Unsave' : 'Save',
                   ),
                   _ReelIconButton(

@@ -638,6 +638,9 @@ class YtPlaylistScreen extends StatefulWidget {
 
   /// Liked: a red cover with a heart instead of the first video.
   final bool heart;
+
+  /// Collaborative playlists: who's in it, and Add friends.
+  final Widget? people;
   const YtPlaylistScreen(
       {super.key,
       required this.playlist,
@@ -647,7 +650,8 @@ class YtPlaylistScreen extends StatefulWidget {
       this.onAddSongs,
       this.visibilityChip,
       this.onReorder,
-      this.heart = false});
+      this.heart = false,
+      this.people});
 
   @override
   State<YtPlaylistScreen> createState() => _YtPlaylistScreenState();
@@ -806,6 +810,7 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
                           const SizedBox(height: 8),
                           widget.visibilityChip!,
                         ],
+                        if (widget.people != null) widget.people!,
                         if (widget.onAddAll != null && _songs.isNotEmpty) ...[
                           const SizedBox(height: 12),
                           Row(children: [

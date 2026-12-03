@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../theme/insync_icons.dart';
 import 'avatar.dart';
 import 'insync_snack.dart';
+import 'plan_lobby_sheet.dart';
 import 'share_bottom_sheet.dart';
 import 'yt_lists.dart';
 
@@ -466,6 +467,16 @@ Future<void> showShareVideo(BuildContext context, Song song) async {
                       : 'New lobby with $who, playing this',
               true,
               inLobby || picked.isNotEmpty ? together : null),
+          option(
+              InIcons.calendar,
+              'Plan for later',
+              picked.isEmpty
+                  ? 'Pick a time — friends get a reminder'
+                  : 'Pick a time with $who',
+              false, () {
+            Navigator.of(sheet).pop();
+            showPlanLobby(context, song: song, invitees: {...picked});
+          }),
           Padding(
             padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
             child: TextButton.icon(

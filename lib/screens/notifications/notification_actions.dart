@@ -1,3 +1,4 @@
+import '../../widgets/playlist_people.dart';
 import '../../theme/insync_icons.dart';
 import '../tournaments/tournament_screen.dart';
 import 'package:flutter/material.dart';
@@ -21,6 +22,13 @@ void openNotificationTarget(BuildContext context, NotificationItem n) {
     case 'room_invite' || 'tournament_match':
       final roomId = data['roomId'] as String?;
       if (roomId != null) target = PartyScreen(roomId: roomId);
+    // A friend added you to their playlist: open it.
+    case 'playlist_collab':
+      final playlistId = data['playlistId'] as String?;
+      if (playlistId != null) {
+        openPlaylistById(context, playlistId);
+        return;
+      }
     case 'tournament':
       final id = data['tournamentId'] as String?;
       if (id != null) {
@@ -59,6 +67,7 @@ void openNotificationTarget(BuildContext context, NotificationItem n) {
 
 InIconData notificationIcon(String type) => switch (type) {
       'room_invite' => InIcons.tv,
+      'playlist_collab' => InIcons.queue,
       'room_join_ask' => InIcons.useradd,
       'mention' => InIcons.mail,
       'like' => InIcons.heart,

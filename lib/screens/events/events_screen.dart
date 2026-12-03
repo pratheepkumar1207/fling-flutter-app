@@ -1,3 +1,4 @@
+import '../../widgets/plan_lobby_sheet.dart';
 import '../../theme/insync_icons.dart';
 import 'package:flutter/material.dart';
 import '../../widgets/insync_clay.dart';
@@ -107,14 +108,29 @@ class _EventsScreenState extends State<EventsScreen> {
       appBar: widget.embedded
           ? null
           : AppBar(title: const InsyncPageTitle('Upcoming')),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'plan-lobby',
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        onPressed: () async {
+          if (await showPlanLobby(context)) _load();
+        },
+        icon: const InIcon(InIcons.calendar, size: 18, color: Colors.white),
+        label: const Text('Plan a lobby'),
+      ),
       body: _loading
           ? const Center(child: Spinner())
           : _events.isEmpty
               ? const Center(
-                  child: Text('No upcoming events',
-                      style: TextStyle(color: AppColors.textFaint)))
+                  child: Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Text(
+                        'Nothing planned yet.\nPlan a movie night and your friends get a reminder.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white)),
+                  ))
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 16),
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 90),
                   children: _buildGroupedList(),
                 ),
     );

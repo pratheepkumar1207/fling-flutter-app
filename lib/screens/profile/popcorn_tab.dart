@@ -8,6 +8,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/insync_icons.dart';
 import '../../widgets/video_actions.dart';
 import '../../widgets/yt_lists.dart';
+import 'popcorn_recap.dart';
 
 /// Your profile's Popcorn tab (Dec 2026, premium look): shortcuts, History,
 /// Playlists (Liked first, stacked covers, + New), Watch later and Watch
@@ -50,6 +51,7 @@ class PopcornTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
       children: [
+        const RecapBanner(),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(children: [
@@ -372,8 +374,18 @@ class _PlaylistStack extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                     color: Colors.white, fontWeight: FontWeight.w700)),
-            Text(kVisibilityLabels[playlist.visibility] ?? '',
-                style: const TextStyle(color: Colors.white, fontSize: 11)),
+            Row(children: [
+              if (playlist.isShared) ...[
+                const InIcon(InIcons.users, size: 12, color: Colors.white),
+                const SizedBox(width: 4),
+              ],
+              Expanded(
+                child: Text(playlist.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white, fontSize: 11)),
+              ),
+            ]),
           ]),
         ),
       ),

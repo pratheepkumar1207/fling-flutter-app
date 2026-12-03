@@ -406,6 +406,13 @@ class SourcePickerBody extends StatelessWidget {
           available: true,
           onTap: () => _openAppSongList(context,
               title: 'History', endpoint: '/song-history')),
+      'Watch later': _SourceTile(
+          compact: c,
+          inIcon: InIcons.hourglass,
+          label: 'Watch later',
+          available: true,
+          onTap: () => _openAppSongList(context,
+              title: 'Watch later', endpoint: '/watch-later')),
       'Playlists': _SourceTile(
           compact: c,
           inIcon: InIcons.queue,
@@ -546,6 +553,7 @@ class SourcePickerBody extends StatelessWidget {
         'Playlists',
         'Liked',
         'History',
+        'Watch later',
       ];
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -612,7 +620,7 @@ class SourcePickerBody extends StatelessWidget {
         'Aha',
         'Airtel Xstream',
       ]),
-      section('FROM YOUR LIBRARY', ['Playlists', 'Liked', 'History']),
+      section('FROM YOUR LIBRARY', ['Playlists', 'Liked', 'History', 'Watch later']),
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

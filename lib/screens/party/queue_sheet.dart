@@ -659,6 +659,14 @@ class _QueueSheetScreenState extends State<QueueSheetScreen> {
                 ),
               ),
             if (!widget.audioOnly && !showResults && widget.canAddSongs)
+              WatchLaterStrip(
+                  onPick: (v) => _addToQueue(
+                      videoUrl: v['videoUrl'] as String,
+                      title: v['title'] as String? ?? 'Video',
+                      thumbnail: v['thumbnail'] as String?,
+                      mediaMode: 'video',
+                      sourceType: v['sourceType'] as String? ?? 'youtube')),
+            if (!widget.audioOnly && !showResults && widget.canAddSongs)
               if (sourcesFill)
                 Expanded(
                   child: SingleChildScrollView(
@@ -780,4 +788,104 @@ Future<void> showQueueSheet(BuildContext context, {required Widget sheet}) {
     barrierColor: Colors.transparent,
     builder: (_) => sheet,
   );
+}
+
+/// Your Watch later list at the top of Search & queue: tap one and it's
+/// queued (Dec 2026). Hidden when the list is empty.
+class WatchLaterStrip extends StatefulWidget {
+  final void Function(Map<String, dynamic> video) onPick;
+  const WatchLaterStrip({super.key, required this.onPick});
+
+  @override
+  State<WatchLaterStrip> createState() => _WatchLaterStripState();
+}
+
+class _WatchLaterStripState extends State<WatchLaterStrip> {
+  List<Map<String, dynamic>> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    ApiClient.get('/watch-later').then((d) {
+      if (!mounted || d is! List) return;
+      setState(() => _items = d
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .where((e) => e['videoUrl'] is String)
+          .take(20)
+          .toList());
+    }).catchError((_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(18, 0, 18, 6),
+          child: Row(children: [
+            InIcon(InIcons.hourglass, size: 14, color: Colors.white),
+            SizedBox(width: 6),
+            Text('From your Watch later · tap to queue',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700)),
+          ]),
+        ),
+        SizedBox(
+          height: 96,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            itemCount: _items.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final v = _items[i];
+              return Semantics(
+                button: true,
+                label: 'Queue ${v['title'] ?? 'video'}',
+                child: GestureDetector(
+                  onTap: () => widget.onPick(v),
+                  child: SizedBox(
+                    width: 112,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: SizedBox(
+                              width: 112,
+                              height: 63,
+                              child: (v['thumbnail'] as String?)?.isNotEmpty ==
+                                      true
+                                  ? AppImage(source: v['thumbnail'] as String,
+                                      fit: BoxFit.cover)
+                                  : const ColoredBox(
+                                      color: Color(0xFF3A0A12),
+                                      child: Center(
+                                          child: InIcon(InIcons.play,
+                                              color: Colors.white))),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text('${v['title'] ?? 'Video'}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                  height: 1.15)),
+                        ]),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
 }

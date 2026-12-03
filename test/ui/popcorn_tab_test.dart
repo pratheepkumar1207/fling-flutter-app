@@ -47,6 +47,7 @@ void main() {
               ],
               liked: [song('Rowdy baby')],
               playlists: [
+                Playlist(id: 'p3', name: 'Road trip', role: 'collaborator', owner: {'id': 'u2', 'name': 'Priya S'}),
                 Playlist(id: 'p1', name: 'Party mix', songs: [song('a'), song('b')]),
                 Playlist(id: 'p2', name: 'Night drive', visibility: 'friends'),
               ],
@@ -64,6 +65,8 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.text('History'), findsWidgets);
       expect(find.text('Liked'), findsWidgets);
+      expect(find.textContaining('recap'), findsOneWidget);
+      expect(find.text('with Priya'), findsOneWidget);
       if (autoUpdateGoldenFiles) {
         await expectLater(find.byKey(key),
             matchesGoldenFile('../../build/tester/popcorn-tab-${size.width.toInt()}.png'));

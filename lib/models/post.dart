@@ -42,6 +42,11 @@ class Post {
 
   /// Reels: you already follow the author (no Follow button).
   final bool followingAuthor;
+
+  /// Reels: times saved, reposted and sent from the share sheet.
+  final int savesCount;
+  final int repostsCount;
+  final int sharesCount;
   final bool isOwn;
   // The author hid their like counts — only they see the number.
   final bool likesHidden;
@@ -82,6 +87,9 @@ class Post {
     this.myVote,
     this.likesCount = 0,
     this.followingAuthor = true,
+    this.savesCount = 0,
+    this.repostsCount = 0,
+    this.sharesCount = 0,
     this.commentsCount = 0,
     this.likedByMe = false,
     this.savedByMe = false,
@@ -128,6 +136,10 @@ class Post {
         commentsCount: commentsCount,
         likedByMe: likedByMe ?? this.likedByMe,
         savedByMe: savedByMe ?? this.savedByMe,
+        followingAuthor: followingAuthor,
+        savesCount: savesCount,
+        repostsCount: repostsCount,
+        sharesCount: sharesCount,
         isOwn: isOwn,
         likesHidden: likesHidden,
         location: location,
@@ -161,6 +173,9 @@ class Post {
       myVote: json['myVote'] as int?,
       likesCount: json['likesCount'] as int? ?? 0,
       followingAuthor: json['followingAuthor'] as bool? ?? true,
+      savesCount: (json['savesCount'] as num?)?.toInt() ?? 0,
+      repostsCount: (json['repostsCount'] as num?)?.toInt() ?? 0,
+      sharesCount: (json['sharesCount'] as num?)?.toInt() ?? 0,
       commentsCount: json['commentsCount'] as int? ?? 0,
       likedByMe: json['likedByMe'] as bool? ?? false,
       savedByMe: json['savedByMe'] as bool? ?? false,
