@@ -24,9 +24,9 @@ class NavItemData {
       {this.tag, this.badge, this.image, this.plusWhenSelected = false});
 }
 
-/// Bottom bar from the approved design: four labelled tabs with the
-/// gradient "+" in the middle; the selected tab gets white text and a pink
-/// dot underneath.
+/// Bottom bar (Dec 2026): five labelled tabs, all icons the same size. A red
+/// line on the bar's top edge slides to the open tab (like Discover's tabs),
+/// whose icon and name turn red. No boxes or dots.
 class LiquidGlassBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -51,19 +51,45 @@ class LiquidGlassBottomNav extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-            child: Row(children: [
-              for (var i = 0; i < items.length; i++) ...[
-                if (i == middle && onCreateTap != null)
-                  _CreateButton(onTap: onCreateTap!),
-                Expanded(
-                  child: _Tab(
-                      item: items[i],
-                      selected: i == currentIndex,
-                      onTap: () => onTap(i)),
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+            child: LayoutBuilder(builder: (context, box) {
+              final slots = items.length + (onCreateTap != null ? 1 : 0);
+              final slot = box.maxWidth / slots;
+              final at = currentIndex +
+                  (onCreateTap != null && currentIndex >= middle ? 1 : 0);
+              return Stack(children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Row(children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i == middle && onCreateTap != null)
+                        _CreateButton(onTap: onCreateTap!),
+                      Expanded(
+                        child: _Tab(
+                            item: items[i],
+                            selected: i == currentIndex,
+                            onTap: () => onTap(i)),
+                      ),
+                    ],
+                  ]),
                 ),
-              ],
-            ]),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOutCubic,
+                  top: 0,
+                  left: at * slot + (slot - 28) / 2,
+                  width: 28,
+                  height: 3,
+                  child: const DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius:
+                          BorderRadius.vertical(bottom: Radius.circular(3)),
+                    ),
+                  ),
+                ),
+              ]);
+            }),
           ),
         ),
       ),
@@ -79,7 +105,7 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.text : AppColors.textFaint;
+    final color = selected ? AppColors.primary : Colors.white;
     return Semantics(
       selected: selected,
       button: true,
@@ -91,45 +117,21 @@ class _Tab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Stack(clipBehavior: Clip.none, children: [
-              // A picture tab (Popcorn) has no name under it: the picture
-              // takes the name's space too, so it can be bigger.
+              // Popcorn: its picture at icon size (a plain red + while open:
+              // tap again to create a room).
               if (item.image != null)
-                SizedBox(
-                  width: 23,
-                  height: 40,
-                  child: OverflowBox(
-                    maxWidth: 84,
-                    maxHeight: 84,
-                    alignment: Alignment.bottomCenter,
-                    child: AnimatedScale(
-                      scale: selected ? 1 : 0.86,
-                      duration: const Duration(milliseconds: 260),
-                      curve: Curves.easeOutBack,
-                      alignment: Alignment.bottomCenter,
-                      // Always in full colour; it only grows when picked.
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 220),
-                        child: selected && item.plusWhenSelected
-                            ? Container(
-                                key: const ValueKey('plus'),
-                                width: 56,
-                                height: 56,
-                                margin: const EdgeInsets.only(bottom: 6),
-                                decoration: BoxDecoration(
-                                    gradient: AppGradients.brandDiagonal,
-                                    borderRadius: BorderRadius.circular(18),
-                                    border: Border.all(
-                                        color: AppColors.bg, width: 3)),
-                                child: const Center(
-                                    child: InIcon(InIcons.plus,
-                                        size: 28, color: Colors.white)),
-                              )
-                            : Image.asset(item.image!,
-                                key: const ValueKey('picture'),
-                                height: 70,
-                                fit: BoxFit.contain),
-                      ),
-                    ),
+                SizedBox.square(
+                  dimension: 23,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: selected && item.plusWhenSelected
+                        ? InIcon(InIcons.plus,
+                            key: const ValueKey('plus'), size: 23, color: color)
+                        : Image.asset(item.image!,
+                            key: const ValueKey('picture'),
+                            width: 23,
+                            height: 23,
+                            fit: BoxFit.contain),
                   ),
                 )
               else
@@ -178,12 +180,13 @@ class _Tab extends StatelessWidget {
                   ),
                 ),
             ]),
-            if (item.image == null) ...[
+            ...[
               const SizedBox(height: 3),
               // Shrinks with large system text instead of cutting off.
               FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Text(item.label,
+                child: Text(
+                    selected && item.plusWhenSelected ? 'Create' : item.label,
                     maxLines: 1,
                     style: TextStyle(
                         fontSize: 11,
@@ -192,14 +195,6 @@ class _Tab extends StatelessWidget {
                             selected ? FontWeight.w600 : FontWeight.w500)),
               ),
             ],
-            const SizedBox(height: 3),
-            Container(
-              width: 4,
-              height: 4,
-              decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: selected ? AppColors.pink : Colors.transparent),
-            ),
           ]),
         ),
       ),

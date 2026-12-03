@@ -11,6 +11,8 @@ import 'package:insync/core/socket_service.dart';
 import 'package:insync/models/user.dart';
 import 'package:insync/screens/discover/discover_screen.dart';
 import 'package:insync/screens/messages/messages_screen.dart';
+import 'package:insync/screens/shell/liquid_glass_bottom_nav.dart';
+import 'package:insync/theme/insync_icons.dart';
 import 'package:insync/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -66,6 +68,36 @@ void main() {
       await expectLater(find.byKey(_key), matchesGoldenFile('../../build/tester/tab-$name.png'));
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 5));
+    });
+  }
+
+  for (final sel in [0, 2, 3]) {
+    testWidgets('bottom bar $sel', (t) async {
+      if (!autoUpdateGoldenFiles) return;
+      t.view.physicalSize = const Size(390, 120);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await t.pumpWidget(MaterialApp(
+        theme: AppTheme.darkWithoutWebFonts(),
+        builder: (c, child) => RepaintBoundary(key: _key, child: child),
+        home: Scaffold(
+          bottomNavigationBar: LiquidGlassBottomNav(
+            currentIndex: sel,
+            onTap: (_) {},
+            items: [
+              const NavItemData(InIcons.home, 'Home'),
+              const NavItemData(InIcons.reels, 'Reels'),
+              const NavItemData(InIcons.popcorn, 'Popcorn',
+                  image: 'assets/icon/popcorn-tab.png', plusWhenSelected: true),
+              const NavItemData(InIcons.flame, 'Discover'),
+              NavItemData(InIcons.chat, 'Chat', badge: ValueNotifier(3)),
+            ],
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await expectLater(find.byKey(_key), matchesGoldenFile('../../build/tester/nav-$sel.png'));
     });
   }
 }

@@ -926,19 +926,67 @@ class _MessagesScreenState extends State<MessagesScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 12, 2),
             child: Row(children: [
+              // You: photo and name (tap for your profile), the open tab
+              // under it.
               Expanded(
-                child: Text(
-                    switch (_tab) {
-                      'updates' => 'Updates',
-                      'communities' => 'Communities',
-                      'blends' => 'Blends',
-                      'calls' => 'Calls',
-                      _ => 'Chats',
-                    },
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800)),
+                child: Builder(builder: (context) {
+                  final me = context.watch<AuthProvider>().user;
+                  final tabName = switch (_tab) {
+                    'updates' => 'Updates',
+                    'communities' => 'Communities',
+                    'blends' => 'Blends',
+                    'calls' => 'Calls',
+                    _ => 'Chats',
+                  };
+                  final handle = me?.username;
+                  return Semantics(
+                    button: true,
+                    label: 'Your profile',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(24),
+                      onTap:
+                          me == null ? null : () => openProfile(context, me.id),
+                      child: Row(children: [
+                        Container(
+                          padding: const EdgeInsets.all(1.5),
+                          decoration: const BoxDecoration(
+                              shape: BoxShape.circle, color: Colors.white),
+                          child: SizedBox.square(
+                            dimension: 36,
+                            child: FittedBox(
+                                child: Avatar(
+                                    src: me?.avatarUrl,
+                                    name: me?.name,
+                                    size: AvatarSize.md)),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(me?.name ?? tabName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800)),
+                                Text(
+                                    handle == null || handle.isEmpty
+                                        ? tabName
+                                        : '@$handle · $tabName',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 12)),
+                              ]),
+                        ),
+                      ]),
+                    ),
+                  );
+                }),
               ),
               const NotificationBell(),
               const SizedBox(width: 6),
