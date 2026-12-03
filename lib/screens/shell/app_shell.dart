@@ -118,7 +118,7 @@ class _AppShellState extends State<AppShell> {
     final i = AppShell.tabRequest.value;
     if (i == null || !mounted) return;
     AppShell.tabRequest.value = null;
-    setState(() => _index = i);
+    if (i != _index) _onNavTap(i);
   }
 
   @override

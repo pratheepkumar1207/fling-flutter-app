@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../widgets/edge_swipe_to_tab.dart';
 import '../../core/active_room_holder.dart';
 import '../../core/api_client.dart';
 import '../../core/api_exception.dart';
@@ -352,139 +353,147 @@ class _DiscoverScreenState extends State<DiscoverScreen>
               ],
             ),
             Expanded(
-              child: TabBarView(controller: _tabs, children: [
-                Column(children: [
-                  if (_boostedUntil != null)
-                    BoostBanner(
-                        until: _boostedUntil!,
-                        onEnded: () => setState(() => _boostedUntil = null)),
-                  Expanded(
-                    child: _loading
-                        ? const _LoadingDeck()
-                        : _offline && (deck == null || deck.isEmpty)
-                            ? _Offline(onRetry: () {
-                                _load();
-                                _loadSide();
-                              })
-                            : (deck == null || deck.isEmpty)
-                                ? _EmptyDeck(
-                                    onFilters: _openFilters,
-                                    onLobbies: () => _push(
-                                        const MapExploreScreen(
-                                            startOnRooms: true)),
-                                    onMap: () =>
-                                        _push(const MapExploreScreen()),
-                                  )
-                                : Padding(
-                                    padding:
-                                        const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                                    child: Stack(children: [
-                                      if (deck.length > 1)
-                                        Positioned.fill(
-                                          top: 10,
-                                          left: 14,
-                                          right: 14,
-                                          bottom: -6,
-                                          child: Container(
-                                            decoration: BoxDecoration(
-                                              color: const Color(0xFF000000),
-                                              borderRadius:
-                                                  BorderRadius.circular(26),
-                                              border: Border.all(
-                                                  color: DColors.line),
+              // Past Events: on to Chat; back past For you: Popcorn.
+              child: EdgeSwipeToTab(
+                before: 2,
+                after: 4,
+                child: TabBarView(controller: _tabs, children: [
+                  Column(children: [
+                    if (_boostedUntil != null)
+                      BoostBanner(
+                          until: _boostedUntil!,
+                          onEnded: () => setState(() => _boostedUntil = null)),
+                    Expanded(
+                      child: _loading
+                          ? const _LoadingDeck()
+                          : _offline && (deck == null || deck.isEmpty)
+                              ? _Offline(onRetry: () {
+                                  _load();
+                                  _loadSide();
+                                })
+                              : (deck == null || deck.isEmpty)
+                                  ? _EmptyDeck(
+                                      onFilters: _openFilters,
+                                      onLobbies: () => _push(
+                                          const MapExploreScreen(
+                                              startOnRooms: true)),
+                                      onMap: () =>
+                                          _push(const MapExploreScreen()),
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 8, 16, 0),
+                                      child: Stack(children: [
+                                        if (deck.length > 1)
+                                          Positioned.fill(
+                                            top: 10,
+                                            left: 14,
+                                            right: 14,
+                                            bottom: -6,
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF000000),
+                                                borderRadius:
+                                                    BorderRadius.circular(26),
+                                                border: Border.all(
+                                                    color: DColors.line),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ...deck
-                                          .asMap()
-                                          .entries
-                                          .where(
-                                              (e) => e.key >= deck.length - 3)
-                                          .map((e) => Positioned.fill(
-                                                child: SwipeCard(
-                                                  key: ValueKey(e.value.id),
-                                                  profile: e.value,
-                                                  active:
-                                                      e.key == deck.length - 1,
-                                                  onSwipe: _handleSwipe,
-                                                  draggable: false,
-                                                  onOpen: () =>
-                                                      _openProfile(e.value),
-                                                  onLongPress: () =>
-                                                      showPeekCard(
-                                                          context, e.value.id),
-                                                  onJoinLobby: () =>
-                                                      _joinLobby(e.value),
-                                                ),
-                                              )),
-                                      if (_showTip)
-                                        Positioned.fill(
-                                            child: _CardTip(onDone: _tipDone)),
-                                    ]),
-                                  ),
-                  ),
-                  if (deck != null && deck.isNotEmpty)
-                    if (_likesLeft != null && _likesLeft! <= 10)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                            _likesLeft == 0
-                                ? 'No likes left today'
-                                : '$_likesLeft ${_likesLeft == 1 ? 'like' : 'likes'} left today',
-                            style: TextStyle(
-                                color: _likesLeft! <= 3
-                                    ? DColors.redSoft
-                                    : DColors.dim,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600)),
-                      ),
-                  if (deck != null && deck.isNotEmpty)
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                          12,
-                          _likesLeft != null && _likesLeft! <= 10 ? 8 : 14,
-                          12,
-                          12),
-                      // Five buttons need 316 px; narrow phones shrink them a little.
-                      child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                _roundAction(
-                                    InIcons.undo,
-                                    'Rewind',
-                                    _lastSwiped != null && !_undoing
-                                        ? _undoLastSwipe
-                                        : null,
-                                    size: 48),
-                                const SizedBox(width: 12),
-                                _roundAction(InIcons.close, 'Nope',
-                                    () => _handleSwipe('pass'),
-                                    size: 62, iconSize: 28),
-                                const SizedBox(width: 12),
-                                _roundAction(InIcons.star, 'Super like',
-                                    () => _handleSwipe('superlike'),
-                                    size: 48),
-                                const SizedBox(width: 12),
-                                _roundAction(InIcons.heart, 'Like',
-                                    () => _handleSwipe('like'),
-                                    size: 62, iconSize: 28, red: true),
-                                const SizedBox(width: 12),
-                                _roundAction(
-                                    InIcons.bolt,
-                                    _boostedUntil != null ? 'Boosted' : 'Boost',
-                                    _boost,
-                                    size: 48,
-                                    lit: _boostedUntil != null),
-                              ])),
+                                        ...deck
+                                            .asMap()
+                                            .entries
+                                            .where(
+                                                (e) => e.key >= deck.length - 3)
+                                            .map((e) => Positioned.fill(
+                                                  child: SwipeCard(
+                                                    key: ValueKey(e.value.id),
+                                                    profile: e.value,
+                                                    active: e.key ==
+                                                        deck.length - 1,
+                                                    onSwipe: _handleSwipe,
+                                                    draggable: false,
+                                                    onOpen: () =>
+                                                        _openProfile(e.value),
+                                                    onLongPress: () =>
+                                                        showPeekCard(context,
+                                                            e.value.id),
+                                                    onJoinLobby: () =>
+                                                        _joinLobby(e.value),
+                                                  ),
+                                                )),
+                                        if (_showTip)
+                                          Positioned.fill(
+                                              child:
+                                                  _CardTip(onDone: _tipDone)),
+                                      ]),
+                                    ),
                     ),
+                    if (deck != null && deck.isNotEmpty)
+                      if (_likesLeft != null && _likesLeft! <= 10)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 10),
+                          child: Text(
+                              _likesLeft == 0
+                                  ? 'No likes left today'
+                                  : '$_likesLeft ${_likesLeft == 1 ? 'like' : 'likes'} left today',
+                              style: TextStyle(
+                                  color: _likesLeft! <= 3
+                                      ? DColors.redSoft
+                                      : DColors.dim,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600)),
+                        ),
+                    if (deck != null && deck.isNotEmpty)
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(
+                            12,
+                            _likesLeft != null && _likesLeft! <= 10 ? 8 : 14,
+                            12,
+                            12),
+                        // Five buttons need 316 px; narrow phones shrink them a little.
+                        child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  _roundAction(
+                                      InIcons.undo,
+                                      'Rewind',
+                                      _lastSwiped != null && !_undoing
+                                          ? _undoLastSwipe
+                                          : null,
+                                      size: 48),
+                                  const SizedBox(width: 12),
+                                  _roundAction(InIcons.close, 'Nope',
+                                      () => _handleSwipe('pass'),
+                                      size: 62, iconSize: 28),
+                                  const SizedBox(width: 12),
+                                  _roundAction(InIcons.star, 'Super like',
+                                      () => _handleSwipe('superlike'),
+                                      size: 48),
+                                  const SizedBox(width: 12),
+                                  _roundAction(InIcons.heart, 'Like',
+                                      () => _handleSwipe('like'),
+                                      size: 62, iconSize: 28, red: true),
+                                  const SizedBox(width: 12),
+                                  _roundAction(
+                                      InIcons.bolt,
+                                      _boostedUntil != null
+                                          ? 'Boosted'
+                                          : 'Boost',
+                                      _boost,
+                                      size: 48,
+                                      lit: _boostedUntil != null),
+                                ])),
+                      ),
+                  ]),
+                  const LikedMeScreen(embedded: true),
+                  const DiscoverMatchesScreen(embedded: true),
+                  const VibeMatchScreen(embedded: true),
+                  const EventsScreen(embedded: true),
                 ]),
-                const LikedMeScreen(embedded: true),
-                const DiscoverMatchesScreen(embedded: true),
-                const VibeMatchScreen(embedded: true),
-                const EventsScreen(embedded: true),
-              ]),
+              ),
             ),
           ]),
           if (_matched != null)

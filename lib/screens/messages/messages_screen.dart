@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../notifications/notification_bell.dart';
+import '../../widgets/edge_swipe_to_tab.dart';
 import '../../widgets/insync_brand.dart';
 import '../../widgets/skeletons.dart';
 
@@ -1031,7 +1032,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
           ),
           if (_swipeTip)
             Container(
-              margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+              margin: const EdgeInsets.fromLTRB(14, 10, 14, 6),
               padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
               decoration: BoxDecoration(
                   color: AppColors.surface,
@@ -1055,14 +1056,18 @@ class _MessagesScreenState extends State<MessagesScreen> {
               ]),
             ),
           Expanded(
-            child: PageView.builder(
-              controller: _pages,
-              itemCount: _kChatTabs.length,
-              onPageChanged: (i) {
-                _swipeTipDone();
-                _setTab(_kChatTabs[i]);
-              },
-              itemBuilder: (context, i) => _page(context, _kChatTabs[i]),
+            // Back past Chats: Discover.
+            child: EdgeSwipeToTab(
+              before: 3,
+              child: PageView.builder(
+                controller: _pages,
+                itemCount: _kChatTabs.length,
+                onPageChanged: (i) {
+                  _swipeTipDone();
+                  _setTab(_kChatTabs[i]);
+                },
+                itemBuilder: (context, i) => _page(context, _kChatTabs[i]),
+              ),
             ),
           ),
         ]),
@@ -1126,87 +1131,65 @@ class _ChatTabsState extends State<_ChatTabs> {
   final _keys = {for (final t in _kChatTabs) t: GlobalKey()};
 
   @override
-  void didUpdateWidget(covariant _ChatTabs old) {
-    super.didUpdateWidget(old);
-    // Keep the chosen tab in view when the page is swiped.
-    if (old.tab != widget.tab) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        final c = _keys[widget.tab]?.currentContext;
-        if (c != null) {
-          Scrollable.ensureVisible(c,
-              alignment: 0.5, duration: const Duration(milliseconds: 220));
-        }
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    Widget item(String id, InIconData icon, String label,
-        {int count = 0, bool dot = false}) {
-      final on = widget.tab == id;
-      return Padding(
+    // Same look as Discover's tabs (Dec 2026): names in a row, a red line
+    // sliding under the open one, counts and dots beside the names.
+    final tabs = [
+      ('chats', 'Chats', widget.unread, false),
+      ('updates', 'Updates', 0, widget.newStories),
+      ('communities', 'Communities', 0, false),
+      ('blends', 'Blends', 0, false),
+      ('calls', 'Calls', widget.missedCalls, false),
+    ];
+    final at = _kChatTabs.indexOf(widget.tab).clamp(0, tabs.length - 1);
+    Widget tab(int i) {
+      final (id, label, count, dot) = tabs[i];
+      final on = i == at;
+      return Expanded(
         key: _keys[id],
-        padding: const EdgeInsets.only(right: 8),
         child: Semantics(
           button: true,
           selected: on,
           label: count > 0 ? '$label, $count new' : label,
           excludeSemantics: true,
-          child: Tooltip(
-            message: label,
-            child: Material(
-              color: on ? Colors.white : AppColors.surface,
-              borderRadius: BorderRadius.circular(999),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => widget.onTap(id),
-                child: AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  child: Padding(
-                    padding: on
-                        ? const EdgeInsets.fromLTRB(12, 8, 14, 8)
-                        : const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 8),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      InIcon(icon,
-                          size: 19, color: on ? Colors.black : AppColors.text),
-                      if (on) ...[
-                        const SizedBox(width: 6),
-                        Text(label,
+          child: InkWell(
+            onTap: () => widget.onTap(id),
+            child: SizedBox(
+              height: 44,
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(label,
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight:
+                                on ? FontWeight.w700 : FontWeight.w500)),
+                    if (count > 0) ...[
+                      const SizedBox(width: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(99)),
+                        child: Text(count > 99 ? '99+' : '$count',
                             style: const TextStyle(
-                                color: Colors.black,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700)),
-                      ],
-                      if (count > 0) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 1),
-                          constraints: const BoxConstraints(minWidth: 18),
-                          decoration: BoxDecoration(
-                              color: AppColors.primary,
-                              borderRadius: BorderRadius.circular(999)),
-                          child: Text(count > 99 ? '99+' : '$count',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700)),
-                        ),
-                      ] else if (dot) ...[
-                        const SizedBox(width: 6),
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                              color: AppColors.primary, shape: BoxShape.circle),
-                        ),
-                      ],
-                    ]),
-                  ),
+                                color: Colors.white,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800)),
+                      ),
+                    ] else if (dot) ...[
+                      const SizedBox(width: 4),
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: const BoxDecoration(
+                            color: AppColors.primary, shape: BoxShape.circle),
+                      ),
+                    ],
+                  ]),
                 ),
               ),
             ),
@@ -1215,28 +1198,38 @@ class _ChatTabsState extends State<_ChatTabs> {
       );
     }
 
-    return SizedBox(
-      height: 56,
-      child: Row(children: [
-        if (widget.onBack != null)
-          InIconButton(InIcons.back, tooltip: 'Back', onPressed: widget.onBack),
-        Expanded(
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding:
-                EdgeInsets.fromLTRB(widget.onBack != null ? 4 : 14, 10, 6, 10),
-            child: Row(children: [
-              item('chats', InIcons.chat, 'Chats', count: widget.unread),
-              item('updates', InIcons.status, 'Updates',
-                  dot: widget.newStories),
-              item('communities', InIcons.community, 'Communities'),
-              item('blends', InIcons.blend, 'Blends'),
-              item('calls', InIcons.phone, 'Calls', count: widget.missedCalls),
+    return Row(children: [
+      if (widget.onBack != null)
+        InIconButton(InIcons.back, tooltip: 'Back', onPressed: widget.onBack),
+      Expanded(
+        child: LayoutBuilder(builder: (context, box) {
+          final slot = box.maxWidth / tabs.length;
+          return DecoratedBox(
+            decoration: const BoxDecoration(
+                border: Border(
+                    bottom: BorderSide(color: Colors.white, width: 0.5))),
+            child: Stack(children: [
+              Row(children: [for (var i = 0; i < tabs.length; i++) tab(i)]),
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutCubic,
+                left: at * slot + (slot - 30) / 2,
+                bottom: 0,
+                width: 30,
+                height: 3,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(3)),
+                  ),
+                ),
+              ),
             ]),
-          ),
-        ),
-      ]),
-    );
+          );
+        }),
+      ),
+    ]);
   }
 }
 
