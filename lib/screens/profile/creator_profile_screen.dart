@@ -305,8 +305,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
       return;
     }
     try {
-      await ApiClient.post('/rooms/$roomId/invite',
-          body: {'userIds': [widget.userId]});
+      await ApiClient.post('/rooms/$roomId/invite', body: {
+        'userIds': [widget.userId]
+      });
       _snack('Invited to ${ActiveRoomHolder.roomTitle ?? 'your room'}');
     } catch (_) {
       _snack('Couldn’t send the invite');
@@ -335,7 +336,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
 
   void _snack(String msg) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(content: Text(msg)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(insyncSnackBar(content: Text(msg)));
     }
   }
 
@@ -390,8 +392,7 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
               ),
               IconButton(
                 tooltip: 'More',
-                onPressed: () =>
-                    _moreSheet(_profile!['name'] as String? ?? ''),
+                onPressed: () => _moreSheet(_profile!['name'] as String? ?? ''),
                 icon: const InIcon(InIcons.more, color: AppColors.text),
               ),
             ],
@@ -523,7 +524,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                                   width: 64,
                                   height: 48,
                                   decoration: BoxDecoration(
-                                      color: AppColors.surface3, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                                      color: AppColors.surface3,
+                                      border: Border.fromBorderSide(BorderSide(
+                                          color: AppColors.border, width: 0.8)),
                                       borderRadius: BorderRadius.circular(8)),
                                   clipBehavior: Clip.antiAlias,
                                   child: s.thumbnail != null
@@ -846,9 +849,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                 ? OutlinedButton(
                     onPressed: _toggleFollow,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: followsMe
-                          ? const Color(0xFF5DE08A)
-                          : AppColors.text,
+                      foregroundColor:
+                          followsMe ? const Color(0xFF5DE08A) : AppColors.text,
                       side: BorderSide(
                           color: followsMe
                               ? const Color(0xFF30D158)
@@ -943,8 +945,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                   tabs: [
                     for (final t in tabs)
                       Tab(
-                          icon: InIcon(ProfileLayout.icon(t),
-                              semanticLabel: ProfileLayout.label(t))),
+                          icon: Semantics(
+                              label: ProfileLayout.label(t),
+                              child: ProfileLayout.tabIcon(t))),
                   ],
                 )),
               ),
@@ -999,7 +1002,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                     ),
                   ])
                 : Stack(fit: StackFit.expand, children: [
-                    const ProfilePostGrid(posts: [], emptyText: '').tile(context, x),
+                    const ProfilePostGrid(posts: [], emptyText: '')
+                        .tile(context, x),
                     Positioned(
                         left: 4,
                         top: 4,
@@ -1021,7 +1025,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(children: [
-                  Text(mine == null ? '\u25C6 Subscribe to unlock' : '\u25C6 Upgrade to unlock the rest',
+                  Text(
+                      mine == null
+                          ? '\u25C6 Subscribe to unlock'
+                          : '\u25C6 Upgrade to unlock the rest',
                       style: const TextStyle(
                           color: Color(0xFFFAC775),
                           fontWeight: FontWeight.w700)),
@@ -1056,7 +1063,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
       for (final t in kSubTiers)
         if (tiers[t] != null) t,
     ];
-    String? picked = mine ?? (offered.contains('gold') ? 'gold' : offered.firstOrNull);
+    String? picked =
+        mine ?? (offered.contains('gold') ? 'gold' : offered.firstOrNull);
     final action = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: const Color(0xFF000000),
@@ -1069,7 +1077,10 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(subscribed ? 'Your level with $name' : 'Subscribe to $name',
+                  Text(
+                      subscribed
+                          ? 'Your level with $name'
+                          : 'Subscribe to $name',
                       style: const TextStyle(
                           fontSize: 17, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
@@ -1096,7 +1107,9 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                             color: bg,
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                                color: on ? accent : accent.withValues(alpha: 0.35),
+                                color: on
+                                    ? accent
+                                    : accent.withValues(alpha: 0.35),
                                 width: on ? 2 : 1),
                           ),
                           child: Column(
@@ -1104,7 +1117,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                               children: [
                                 Row(children: [
                                   Text('\u25C6 ',
-                                      style: TextStyle(color: accent, fontSize: 15)),
+                                      style: TextStyle(
+                                          color: accent, fontSize: 15)),
                                   Text(subTierName(t),
                                       style: const TextStyle(
                                           fontSize: 15,
@@ -1116,7 +1130,8 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                                           horizontal: 5, vertical: 1),
                                       decoration: BoxDecoration(
                                           color: accent,
-                                          borderRadius: BorderRadius.circular(4)),
+                                          borderRadius:
+                                              BorderRadius.circular(4)),
                                       child: Text('Most popular',
                                           style: TextStyle(
                                               color: onAccent,
@@ -1152,18 +1167,20 @@ class _CreatorProfileScreenState extends State<CreatorProfileScreen> {
                     }),
                   ],
                   const SizedBox(height: 4),
-                  if (picked != null && !(subscribed && picked == mine && renews))
+                  if (picked != null &&
+                      !(subscribed && picked == mine && renews))
                     FilledButton(
                       onPressed: () => Navigator.of(ctx).pop('subscribe'),
                       style: FilledButton.styleFrom(
                           backgroundColor: subTierColors(picked!).$1,
                           foregroundColor: subTierColors(picked!).$3,
                           minimumSize: const Size.fromHeight(48)),
-                      child: Text(subscribed && picked == mine
-                          ? 'Turn renewal back on'
-                          : subscribed
-                              ? 'Switch to ${subTierName(picked!)} · ${tiers[picked]}/mo'
-                              : 'Subscribe · ${tiers[picked]} coins/mo',
+                      child: Text(
+                          subscribed && picked == mine
+                              ? 'Turn renewal back on'
+                              : subscribed
+                                  ? 'Switch to ${subTierName(picked!)} · ${tiers[picked]}/mo'
+                                  : 'Subscribe · ${tiers[picked]} coins/mo',
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                     ),
                   if (subscribed && renews)

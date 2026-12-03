@@ -96,6 +96,14 @@ class ProfileLayout {
         _ => id,
       };
 
+  /// The tab's icon as a widget: Popcorn's picture for the music tab
+  /// (Dec 2026), the line icon for the rest.
+  static Widget tabIcon(String id, {double size = 22, Color? color}) =>
+      id == 'music'
+          ? Image.asset('assets/icon/popcorn-tab.png',
+              width: size + 4, height: size + 4, fit: BoxFit.contain)
+          : InIcon(icon(id), size: size, color: color);
+
   static InIconData icon(String id) => switch (id) {
         'rightNow' => InIcons.live,
         'highlights' => InIcons.spark,

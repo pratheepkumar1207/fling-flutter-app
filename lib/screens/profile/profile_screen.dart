@@ -4,6 +4,8 @@ import '../experience/experience_hub.dart' show CreatorStudioScreen;
 import '../wallet/livestream_dashboard_screen.dart';
 import '../wallet/subscriptions_screen.dart';
 import '../../widgets/yt_lists.dart';
+import '../../widgets/story_viewer_screen.dart';
+import '../../widgets/story_bar.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/verified_tick.dart';
 import '../../widgets/two_row_carousel.dart';
@@ -75,7 +77,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadAll();
   }
 
+  // Your live story, for the red ring on your photo (tap it to watch).
+  List<StoryEntry> _stories = const [];
+  int _myStoryAt = -1;
+  Future<void> _loadMyStory() async {
+    try {
+      final data = await ApiClient.get('/feed/stories');
+      if (!mounted || data is! List) return;
+      final me = context.read<AuthProvider>().user?.id;
+      final list = data
+          .map((e) => StoryEntry.fromJson(e as Map<String, dynamic>))
+          .toList();
+      setState(() {
+        _stories = list;
+        _myStoryAt = list.indexWhere((s) => s.userId == me);
+      });
+    } catch (_) {}
+  }
+
   Future<void> _loadAll() async {
+    _loadMyStory();
     setState(() => _loading = true);
     final results = await Future.wait([
       ApiClient.get('/gamification/me').catchError((_) => null),
@@ -203,7 +224,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showSnack(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(insyncSnackBar(content: Text(msg)));
   }
 
   // ☰ More: Challenges, Achievements, daily bonus, saved posts, archive,
@@ -230,14 +252,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _navRow(
                   icon: InIcons.target,
                   label: 'Challenges',
-                  onTap: () => _openFromMenu(sheet,
-                      MaterialPageRoute(builder: (_) => const ChallengesScreen()))),
+                  onTap: () => _openFromMenu(
+                      sheet,
+                      MaterialPageRoute(
+                          builder: (_) => const ChallengesScreen()))),
               const SizedBox(height: 8),
               _navRow(
                   icon: InIcons.trophy,
                   label: 'Achievements',
-                  onTap: () => _openFromMenu(sheet,
-                      MaterialPageRoute(builder: (_) => const AchievementsScreen()))),
+                  onTap: () => _openFromMenu(
+                      sheet,
+                      MaterialPageRoute(
+                          builder: (_) => const AchievementsScreen()))),
               const SizedBox(height: 8),
               if (_gam != null) ...[
                 _navRow(
@@ -584,7 +610,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 13, vertical: 6),
                           decoration: BoxDecoration(
-                              color: AppColors.surface2, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                              color: AppColors.surface2,
+                              border: Border.fromBorderSide(BorderSide(
+                                  color: AppColors.border, width: 0.8)),
                               borderRadius: BorderRadius.circular(999)),
                           child: Text(i,
                               style: const TextStyle(
@@ -663,8 +691,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         tabs: [
                           for (final t in tabs)
                             Tab(
-                                icon: InIcon(ProfileLayout.icon(t),
-                                    semanticLabel: ProfileLayout.label(t))),
+                                icon: Semantics(
+                                    label: ProfileLayout.label(t),
+                                    child: ProfileLayout.tabIcon(t))),
                         ],
                       )),
                     ),
@@ -683,7 +712,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // name/bio/city and badges below, then Edit / Share / Arrange. Interests
   // are their own arrangeable section now.
   Widget _profileHeader(User? user) {
-    final percent = user?.completenessPercent ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -696,22 +724,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 alignment: Alignment.center,
                 clipBehavior: Clip.none,
                 children: [
-                  SizedBox(
-                    width: 88,
-                    height: 88,
-                    child: CircularProgressIndicator(
-                      value: (percent / 100).clamp(0, 1),
-                      strokeWidth: 3,
-                      backgroundColor: AppColors.border,
-                      valueColor: const AlwaysStoppedAnimation(AppColors.pink),
+                  // No % here (it's in the card below): a red ring while
+                  // you have a story, a thin white one otherwise.
+                  GestureDetector(
+                    onTap: _myStoryAt == -1
+                        ? null
+                        : () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => StoryViewerScreen(
+                                groups: _stories,
+                                startGroupIndex: _myStoryAt))),
+                    child: Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                            color: _myStoryAt == -1
+                                ? Colors.white
+                                : AppColors.primary,
+                            width: _myStoryAt == -1 ? 1.5 : 3),
+                      ),
                     ),
                   ),
-                  Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Avatar(
-                          src: user?.avatarUrl,
-                          name: user?.name,
-                          size: AvatarSize.lg)),
+                  // Taps reach the ring (your story) under the photo.
+                  IgnorePointer(
+                    ignoring: _myStoryAt != -1,
+                    child: Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Avatar(
+                            src: user?.avatarUrl,
+                            name: user?.name,
+                            size: AvatarSize.lg)),
+                  ),
                   if (_note != null)
                     Positioned(
                       top: -6,
@@ -720,23 +764,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           songTitle: _note!['songTitle'] as String?,
                           maxWidth: 96),
                     ),
-                  Positioned(
-                    bottom: 0,
-                    right: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: AppColors.bg, width: 2)),
-                      child: Text('$percent%',
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -848,7 +875,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Container(
                     height: 40,
                     decoration: BoxDecoration(
-                        color: AppColors.surface2, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                        color: AppColors.surface2,
+                        border: Border.fromBorderSide(
+                            BorderSide(color: AppColors.border, width: 0.8)),
                         borderRadius: BorderRadius.circular(12)),
                     alignment: Alignment.center,
                     child: const Text('Edit profile',
@@ -866,7 +895,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: Container(
                     height: 40,
                     decoration: BoxDecoration(
-                        color: AppColors.surface2, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                        color: AppColors.surface2,
+                        border: Border.fromBorderSide(
+                            BorderSide(color: AppColors.border, width: 0.8)),
                         borderRadius: BorderRadius.circular(12)),
                     alignment: Alignment.center,
                     child: const Text('Share profile',
@@ -887,7 +918,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                        color: AppColors.surface2, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                        color: AppColors.surface2,
+                        border: Border.fromBorderSide(
+                            BorderSide(color: AppColors.border, width: 0.8)),
                         borderRadius: BorderRadius.circular(12)),
                     child: const InIcon(InIcons.feed,
                         color: AppColors.textDim, size: 18),
@@ -915,12 +948,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
               builder: (sheet) => SafeArea(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   for (final (icon, label, sub, screen) in [
-                    (InIcons.chart, 'Creator Studio', 'Analytics and earnings',
-                        const CreatorStudioScreen() as Widget),
-                    (InIcons.live, 'Live dashboard', 'Your streams and gifts',
-                        const LivestreamDashboardScreen()),
-                    (InIcons.diamond, 'Subscription levels',
-                        'Silver, Gold and Platinum', const SubscriptionsScreen()),
+                    (
+                      InIcons.chart,
+                      'Creator Studio',
+                      'Analytics and earnings',
+                      const CreatorStudioScreen() as Widget
+                    ),
+                    (
+                      InIcons.live,
+                      'Live dashboard',
+                      'Your streams and gifts',
+                      const LivestreamDashboardScreen()
+                    ),
+                    (
+                      InIcons.diamond,
+                      'Subscription levels',
+                      'Silver, Gold and Platinum',
+                      const SubscriptionsScreen()
+                    ),
                   ])
                     ListTile(
                       leading: InIcon(icon, color: Colors.white),
@@ -1135,7 +1180,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Positioned.fill(
                             child: Container(
                               decoration: BoxDecoration(
-                                  color: AppColors.surface3, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                                  color: AppColors.surface3,
+                                  border: Border.fromBorderSide(BorderSide(
+                                      color: AppColors.border, width: 0.8)),
                                   borderRadius: BorderRadius.circular(8)),
                               clipBehavior: Clip.antiAlias,
                               child: s.thumbnail != null

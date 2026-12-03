@@ -25,7 +25,7 @@ class NavItemData {
 }
 
 /// Bottom bar (Dec 2026): five labelled tabs, all icons the same size. A red
-/// line on the bar's top edge slides to the open tab (like Discover's tabs),
+/// line under the open tab slides along as you switch (like Discover's tabs),
 /// whose icon and name turn red. No boxes or dots.
 class LiquidGlassBottomNav extends StatelessWidget {
   final int currentIndex;
@@ -59,7 +59,7 @@ class LiquidGlassBottomNav extends StatelessWidget {
                   (onCreateTap != null && currentIndex >= middle ? 1 : 0);
               return Stack(children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 7),
+                  padding: const EdgeInsets.only(top: 7, bottom: 6),
                   child: Row(children: [
                     for (var i = 0; i < items.length; i++) ...[
                       if (i == middle && onCreateTap != null)
@@ -76,7 +76,8 @@ class LiquidGlassBottomNav extends StatelessWidget {
                 AnimatedPositioned(
                   duration: const Duration(milliseconds: 280),
                   curve: Curves.easeOutCubic,
-                  top: 0,
+                  // Under the open tab's name (Dec 2026).
+                  bottom: 0,
                   left: at * slot + (slot - 28) / 2,
                   width: 28,
                   height: 3,
@@ -84,7 +85,7 @@ class LiquidGlassBottomNav extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: AppColors.primary,
                       borderRadius:
-                          BorderRadius.vertical(bottom: Radius.circular(3)),
+                          BorderRadius.vertical(top: Radius.circular(3)),
                     ),
                   ),
                 ),

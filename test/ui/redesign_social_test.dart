@@ -99,13 +99,13 @@ void main() {
     final key = await _render(t, const MessagesScreen());
     expect(t.takeException(), isNull);
     expect(find.text('Chats'), findsWidgets); // title and tab
-    for (final tab in ['Updates', 'Communities', 'Blends', 'Calls']) {
+    for (final tab in ['Stories', 'Communities', 'Blends', 'Calls']) {
       expect(find.bySemanticsLabel(tab), findsOneWidget);
     }
     // No title bar: search sits at the top of the chats list.
     expect(find.text('People, groups, communities'), findsOneWidget);
     // Each top tab switches the title.
-    for (final tab in ['Updates', 'Communities', 'Blends', 'Calls']) {
+    for (final tab in ['Stories', 'Communities', 'Blends', 'Calls']) {
       await t.ensureVisible(find.bySemanticsLabel(tab));
       await t.tap(find.bySemanticsLabel(tab));
       await t.pumpAndSettle();
@@ -130,7 +130,7 @@ void main() {
     // Right to left: the next tab.
     await t.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await t.pumpAndSettle();
-    expect(selected('Updates'), isTrue);
+    expect(selected('Stories'), isTrue);
     expect(selected('Chats'), isFalse);
     // And back.
     await t.fling(find.byType(PageView), const Offset(300, 0), 1000);

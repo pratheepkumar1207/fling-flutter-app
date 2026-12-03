@@ -7,11 +7,9 @@ import '../../core/auth_provider.dart';
 import '../../core/format.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/insync_icons.dart';
-import '../../widgets/avatar.dart';
 import '../../widgets/in_icon_button.dart';
 import '../leaderboards/leaderboards_screen.dart';
 import '../notifications/notification_bell.dart';
-import '../profile/profile_screen.dart';
 import '../wallet/wallet_screen.dart';
 import '../tournaments/tournaments_list_screen.dart';
 
@@ -41,25 +39,10 @@ class InsyncTopBar extends StatelessWidget implements PreferredSizeWidget {
           height: 60,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 8, 0),
+            // Just the insync name (Dec 2026): no profile photo or bars
+            // logo here; your profile is in Chat's header.
             child: Row(children: [
-              Semantics(
-                button: true,
-                label: 'Your profile',
-                child: GestureDetector(
-                  onTap: () => push(const ProfileScreen()),
-                  child: Avatar(
-                      src: user?.avatarUrl,
-                      name: user?.name,
-                      size: AvatarSize.sm,
-                      ring: true,
-                      frameId: user?.equippedFrameId),
-                ),
-              ),
-              const SizedBox(width: 10),
-              if (!popcorn) ...[
-                const InsyncSymbol(size: 26),
-                const SizedBox(width: 6),
-              ],
+              const SizedBox(width: 4),
               const Expanded(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,

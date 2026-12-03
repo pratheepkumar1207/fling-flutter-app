@@ -933,7 +933,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 child: Builder(builder: (context) {
                   final me = context.watch<AuthProvider>().user;
                   final tabName = switch (_tab) {
-                    'updates' => 'Updates',
+                    'updates' => 'Stories',
                     'communities' => 'Communities',
                     'blends' => 'Blends',
                     'calls' => 'Calls',
@@ -974,14 +974,14 @@ class _MessagesScreenState extends State<MessagesScreen> {
                                         color: Colors.white,
                                         fontSize: 17,
                                         fontWeight: FontWeight.w800)),
-                                Text(
-                                    handle == null || handle.isEmpty
-                                        ? tabName
-                                        : '@$handle · $tabName',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: Colors.white, fontSize: 12)),
+                                // Just your handle (the tab's name is in
+                                // the tabs below).
+                                if (handle != null && handle.isNotEmpty)
+                                  Text('@$handle',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          color: Colors.white, fontSize: 12)),
                               ]),
                         ),
                       ]),
@@ -1136,7 +1136,7 @@ class _ChatTabsState extends State<_ChatTabs> {
     // sliding under the open one, counts and dots beside the names.
     final tabs = [
       ('chats', 'Chats', widget.unread, false),
-      ('updates', 'Updates', 0, widget.newStories),
+      ('updates', 'Stories', 0, widget.newStories),
       ('communities', 'Communities', 0, false),
       ('blends', 'Blends', 0, false),
       ('calls', 'Calls', widget.missedCalls, false),

@@ -188,14 +188,22 @@ class _FeedScreenState extends State<FeedScreen> {
   // "Your story" leading tile — was entirely missing before (StoryBar was
   // only ever given `stories`, no way to add one), matches
   // HomeFeedDark.dc.html's dashed-ring + gradient-plus-badge tile.
+  // Your story lives in this one circle (Dec 2026): once you've posted, the
+  // ring turns red and a tap plays it; the + adds another. No second
+  // circle of you further along.
   Widget _yourStoryTile() {
     final user = context.watch<AuthProvider>().user;
+    final mineAt = _stories.indexWhere((s) => s.userId == user?.id);
+    void add() => openCreateFlow(context, mode: CreateMode.story, onPosted: () {
+          _load();
+          _loadStories();
+        });
     return GestureDetector(
-      onTap: () =>
-          openCreateFlow(context, mode: CreateMode.story, onPosted: () {
-        _load();
-        _loadStories();
-      }),
+      onTap: mineAt == -1
+          ? add
+          : () => Navigator.of(context).push(MaterialPageRoute(
+              builder: (_) => StoryViewerScreen(
+                  groups: _stories, startGroupIndex: mineAt))),
       child: SizedBox(
         width: 64,
         child: Column(
@@ -211,10 +219,12 @@ class _FeedScreenState extends State<FeedScreen> {
                     decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                            color: AppColors.border,
-                            width: 1.5,
+                            color: mineAt == -1
+                                ? AppColors.border
+                                : AppColors.primary,
+                            width: mineAt == -1 ? 1.5 : 2.5,
                             style: BorderStyle.solid)),
-                    padding: const EdgeInsets.all(6),
+                    padding: EdgeInsets.all(mineAt == -1 ? 6 : 4),
                     child: Avatar(
                         src: user?.avatarUrl,
                         name: user?.name,
@@ -223,17 +233,20 @@ class _FeedScreenState extends State<FeedScreen> {
                   Positioned(
                     bottom: 0,
                     right: 0,
-                    child: Container(
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.primary,
-                        border: Border.all(color: AppColors.bg, width: 2),
+                    child: GestureDetector(
+                      onTap: add,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.primary,
+                          border: Border.all(color: AppColors.bg, width: 2),
+                        ),
+                        alignment: Alignment.center,
+                        child: const InIcon(InIcons.plus,
+                            size: 13, color: Colors.white),
                       ),
-                      alignment: Alignment.center,
-                      child: const InIcon(InIcons.plus,
-                          size: 13, color: Colors.white),
                     ),
                   ),
                 ],
@@ -286,7 +299,11 @@ class _FeedScreenState extends State<FeedScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: StoryBar(
-                  stories: _stories,
+                  // Yours is in the Your story circle, not again in the row.
+                  stories: [
+                    for (final s in _stories)
+                      if (s.userId != context.read<AuthProvider>().user?.id) s
+                  ],
                   onOpen: _openStoryViewer,
                   leading: _yourStoryTile()),
             ),
