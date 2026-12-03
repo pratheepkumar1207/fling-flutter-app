@@ -27,7 +27,8 @@ class _RoomType {
 
 const _types = [
   _RoomType('watch', InIcons.tv, 'Watch', 'Videos together',
-      [Color(0xFFFFFFFF), Color(0xFFFFFFFF)]),
+      // Deep red: the tile's white name showed on white before.
+      [Color(0xFF9E0E22), Color(0xFF3A0A12)]),
   _RoomType('voice', InIcons.mic, 'Talk', 'Voice room',
       [Color(0xFF2FA37A), Color(0xFF1D6650)]),
   _RoomType('game', InIcons.game, 'Game', 'Ludo, UNO, Chess',

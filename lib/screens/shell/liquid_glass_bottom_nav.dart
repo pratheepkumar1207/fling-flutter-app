@@ -117,21 +117,27 @@ class _Tab extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Stack(clipBehavior: Clip.none, children: [
-              // Popcorn: its picture at icon size (a plain red + while open:
-              // tap again to create a room).
+              // Popcorn: its picture, bigger and without a name (a plain red +
+              // while open: tap again to create a room). Same height as the
+              // other tabs' icon and name together.
               if (item.image != null)
-                SizedBox.square(
-                  dimension: 23,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    child: selected && item.plusWhenSelected
-                        ? InIcon(InIcons.plus,
-                            key: const ValueKey('plus'), size: 23, color: color)
-                        : Image.asset(item.image!,
-                            key: const ValueKey('picture'),
-                            width: 23,
-                            height: 23,
-                            fit: BoxFit.contain),
+                SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Center(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      child: selected && item.plusWhenSelected
+                          ? InIcon(InIcons.plus,
+                              key: const ValueKey('plus'),
+                              size: 30,
+                              color: color)
+                          : Image.asset(item.image!,
+                              key: const ValueKey('picture'),
+                              width: 40,
+                              height: 40,
+                              fit: BoxFit.contain),
+                    ),
                   ),
                 )
               else
@@ -180,7 +186,7 @@ class _Tab extends StatelessWidget {
                   ),
                 ),
             ]),
-            ...[
+            if (item.image == null) ...[
               const SizedBox(height: 3),
               // Shrinks with large system text instead of cutting off.
               FittedBox(
