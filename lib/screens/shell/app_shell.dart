@@ -1,6 +1,7 @@
 import '../create/create_flow.dart';
 import 'create_room_screen.dart';
 import '../messages/message_thread_screen.dart';
+import '../../widgets/upload_progress_bar.dart';
 import '../../core/app_messenger.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -355,24 +356,30 @@ class _AppShellState extends State<AppShell> {
       // IndexedStack keeps hidden tabs' tickers running (maintainAnimation),
       // so wrap each tab in TickerMode — hidden tabs stop animating, and
       // screens like Home use TickerMode to pause their background polling.
-      body: GestureDetector(
-          // Swipes between tabs: right to left for the next tab, left to
-          // right for the one before; on Home, left to right opens the
-          // camera (post, story, reel, live). Sideways lists inside a tab
-          // (stories, the live row) still scroll as before: they win the
-          // drag when they can move.
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragEnd: _onSwipe,
-          child: IndexedStack(index: _index, children: [
-            for (var i = 0; i < _screens.length; i++)
-              TickerMode(
-                  enabled: i == _index,
-                  child: i == _reelsTab
-                      ? (_index == _reelsTab
-                          ? const ReelsTab()
-                          : const SizedBox.shrink())
-                      : _screens[i]),
-          ])),
+      // A post uploading shows its progress here, over every tab.
+      body: Column(children: [
+        const UploadProgressBar(),
+        Expanded(
+          child: GestureDetector(
+              // Swipes between tabs: right to left for the next tab, left to
+              // right for the one before; on Home, left to right opens the
+              // camera (post, story, reel, live). Sideways lists inside a tab
+              // (stories, the live row) still scroll as before: they win the
+              // drag when they can move.
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragEnd: _onSwipe,
+              child: IndexedStack(index: _index, children: [
+                for (var i = 0; i < _screens.length; i++)
+                  TickerMode(
+                      enabled: i == _index,
+                      child: i == _reelsTab
+                          ? (_index == _reelsTab
+                              ? const ReelsTab()
+                              : const SizedBox.shrink())
+                          : _screens[i]),
+              ])),
+        ),
+      ]),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

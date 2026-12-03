@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:provider/provider.dart';
+import '../../core/upload_progress.dart';
 import '../../core/auth_provider.dart';
 import '../../widgets/sub_tiers.dart';
 import '../../widgets/insync_brand.dart';
@@ -13,7 +14,6 @@ import 'package:flutter/rendering.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
-import '../../core/api_client.dart';
 import '../../core/place_lookup.dart';
 import '../../core/snap_lens_engine.dart';
 import '../../widgets/snap_lens_row.dart';
@@ -1308,6 +1308,11 @@ class _CreateCaptionScreenState extends State<CreateCaptionScreen> {
   static const _photoLimit = 4000000;
 
   Future<void> _share() async {
+    if (UploadProgress.busy) {
+      ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(
+          content: const Text('Your last post is still uploading.')));
+      return;
+    }
     setState(() => _sharing = true);
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
@@ -1327,7 +1332,7 @@ class _CreateCaptionScreenState extends State<CreateCaptionScreen> {
         if (mounted) setState(() => _sharing = false);
         return;
       }
-      await ApiClient.post('/feed', body: {
+      final body = <String, dynamic>{
         'mediaType': widget.isVideo ? 'reel' : 'image',
         'text': _caption.text.trim(),
         'isStory': _story,
@@ -1358,13 +1363,36 @@ class _CreateCaptionScreenState extends State<CreateCaptionScreen> {
           if (_publishAt != null)
             'publishAt': _publishAt!.toUtc().toIso8601String(),
         },
-      });
-      widget.onPosted?.call();
+      };
+      // Like Instagram: back to the app straight away; the bar at the top
+      // shows the upload's progress.
+      final onPosted = widget.onPosted;
+      final scheduled = _publishAt != null;
       navigator.popUntil((r) => r.isFirst);
-      messenger.showSnackBar(insyncSnackBar(
-          content: Text(_publishAt == null
-              ? 'Shared'
-              : 'Scheduled. It waits in your archive.')));
+      unawaited(UploadProgress.start(
+        path: '/feed',
+        body: body,
+        label: scheduled
+            ? 'Scheduling'
+            : _story
+                ? 'Posting your story'
+                : widget.isVideo
+                    ? 'Posting your reel'
+                    : 'Posting',
+        thumbPath: textPost != null
+            ? null
+            : widget.isVideo
+                ? _cover
+                : widget.path,
+        isVideo: widget.isVideo && _cover == null,
+        onDone: () {
+          onPosted?.call();
+          if (scheduled) {
+            messenger.showSnackBar(insyncSnackBar(
+                content: const Text('Scheduled. It waits in your archive.')));
+          }
+        },
+      ));
     } catch (_) {
       messenger.showSnackBar(insyncSnackBar(
           content: Text(
