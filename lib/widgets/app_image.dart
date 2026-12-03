@@ -28,7 +28,25 @@ class AppImage extends StatelessWidget {
     return CachedNetworkImageProvider(src);
   }
 
+  // Decoded data-URI pictures, reused (Dec 2026): decoding again on every
+  // rebuild made a new image each time, so photos blinked whenever a screen
+  // redrew (e.g. your photo in Chat when switching tabs). Same bytes ->
+  // same MemoryImage -> Flutter's image cache hits, no blink.
+  static final _decoded = <String, Uint8List>{};
+  static const _maxDecoded = 120;
+
   static Uint8List? _decodeDataUri(String uri) {
+    final hit = _decoded.remove(uri);
+    if (hit != null) return _decoded[uri] = hit; // most recent last
+    final bytes = _decodeFresh(uri);
+    if (bytes != null) {
+      _decoded[uri] = bytes;
+      if (_decoded.length > _maxDecoded) _decoded.remove(_decoded.keys.first);
+    }
+    return bytes;
+  }
+
+  static Uint8List? _decodeFresh(String uri) {
     final commaIndex = uri.indexOf(',');
     if (commaIndex == -1) return null;
     try {
@@ -49,7 +67,7 @@ class AppImage extends StatelessWidget {
       if (bytes == null) {
         return placeholder?.call(context) ?? const SizedBox.shrink();
       }
-      return Image.memory(bytes, fit: fit);
+      return Image.memory(bytes, fit: fit, gaplessPlayback: true);
     }
     return CachedNetworkImage(
       imageUrl: src,
