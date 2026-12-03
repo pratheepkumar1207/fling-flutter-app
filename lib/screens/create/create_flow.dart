@@ -660,7 +660,7 @@ class _CreateCameraScreenState extends State<CreateCameraScreen> {
                         CreateMode.reel => 'Reel',
                       },
                       style: TextStyle(
-                          color: m == _mode ? AppColors.lilac : Colors.white,
+                          color: m == _mode ? AppColors.primary : Colors.white,
                           fontWeight:
                               m == _mode ? FontWeight.w700 : FontWeight.w400)),
                 ),
@@ -742,11 +742,11 @@ class _FilterChip extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-                color: selected ? AppColors.lilac : Colors.black54,
+                color: selected ? Colors.white : Colors.black54,
                 borderRadius: BorderRadius.circular(20)),
             child: Text(label,
                 style: TextStyle(
-                    color: selected ? const Color(0xFFFFFFFF) : Colors.white,
+                    color: selected ? Colors.black : Colors.white,
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w400)),
           ),

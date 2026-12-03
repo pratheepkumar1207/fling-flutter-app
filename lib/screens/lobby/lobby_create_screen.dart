@@ -496,9 +496,10 @@ class _LobbyCreateScreenState extends State<LobbyCreateScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-                color: selected ? AppColors.purple : AppColors.border,
+                color: selected ? AppColors.primary : AppColors.border,
                 width: selected ? 2 : 1),
-            color: selected ? const Color(0xFFFFFFFF) : AppColors.surface,
+            // Chosen: red outline (a white fill hid the white name).
+            color: AppColors.surface,
           ),
           child: Row(
             children: [
@@ -527,7 +528,7 @@ class _LobbyCreateScreenState extends State<LobbyCreateScreen> {
                 ),
               ),
               if (selected)
-                const InIcon(InIcons.check, size: 20, color: AppColors.lilac),
+                const InIcon(InIcons.check, size: 20, color: AppColors.primary),
             ],
           ),
         ),
