@@ -12,6 +12,8 @@ import 'package:insync/models/user.dart';
 import 'package:insync/screens/discover/discover_screen.dart';
 import 'package:insync/screens/messages/messages_screen.dart';
 import 'package:insync/screens/shell/liquid_glass_bottom_nav.dart';
+import 'package:insync/models/post.dart';
+import 'package:insync/widgets/reels_feed.dart';
 import 'package:insync/theme/insync_icons.dart';
 import 'package:insync/theme/app_theme.dart';
 import 'package:provider/provider.dart';
@@ -100,4 +102,35 @@ void main() {
       await expectLater(find.byKey(_key), matchesGoldenFile('../../build/tester/nav-$sel.png'));
     });
   }
+
+  testWidgets('reel rail', (t) async {
+    if (!autoUpdateGoldenFiles) return;
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final post = Post.fromJson({
+      'id': 'p1',
+      'mediaType': 'video',
+      'text': 'Just vibing in my funk era',
+      'likesCount': 110400,
+      'commentsCount': 253,
+      'canShare': true,
+      'author': {'id': 'a', 'name': 'varun', 'username': 'varun'},
+    });
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.darkWithoutWebFonts(),
+      builder: (c, child) => RepaintBoundary(key: _key, child: child),
+      home: Scaffold(
+        backgroundColor: const Color(0xFF444444),
+        body: ReelsFeed(
+            reels: [post], onLike: (_) {}, onOpenComments: (_) {}, onSave: (_) {}),
+      ),
+    ));
+    await t.pump(const Duration(milliseconds: 300));
+    await expectLater(find.byKey(_key), matchesGoldenFile('../../build/tester/reel.png'));
+    await t.longPress(find.byType(ReelsFeed));
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(_key), matchesGoldenFile('../../build/tester/reel-menu.png'));
+  });
 }

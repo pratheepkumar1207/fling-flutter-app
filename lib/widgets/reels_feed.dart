@@ -4,6 +4,7 @@ import 'dart:io';
 import '../theme/insync_icons.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import '../core/api_client.dart';
 import '../core/profile_nav.dart';
@@ -12,7 +13,9 @@ import '../theme/app_colors.dart';
 import 'avatar.dart';
 import 'app_image.dart';
 import 'report_user_sheet.dart';
-import 'share_row.dart';
+import 'share_bottom_sheet.dart';
+import 'post_composer_sheet.dart';
+import 'insync_snack.dart';
 
 // Transparent by default — a plain white outline icon sitting directly on
 // the video with a soft shadow for legibility, no filled backdrop circle.
@@ -43,13 +46,13 @@ class _ReelIconButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               InIcon(
                 icon,
-                size: 29,
+                size: 28,
                 color: active ? activeColor : Colors.white,
                 shadows: const [
                   Shadow(
@@ -64,8 +67,11 @@ class _ReelIconButton extends StatelessWidget {
                   child: Text(label!,
                       style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600)),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          shadows: [
+                            Shadow(color: Colors.black54, blurRadius: 3)
+                          ])),
                 ),
             ],
           ),
@@ -104,10 +110,179 @@ class _ReelCard extends StatefulWidget {
 
 class _ReelCardState extends State<_ReelCard>
     with SingleTickerProviderStateMixin {
+  static String _count(int n) => n >= 1000000
+      ? '${(n / 1000000).toStringAsFixed(n < 10000000 ? 1 : 0)}M'
+      : n >= 1000
+          ? '${(n / 1000).toStringAsFixed(n < 10000 ? 1 : 0)}K'
+          : '$n';
+
+  void _snack(String text) => ScaffoldMessenger.of(context)
+      .showSnackBar(insyncSnackBar(content: Text(text)));
+
+  Future<void> _act(Future<dynamic> Function() call, String done) async {
+    try {
+      await call();
+      _snack(done);
+    } catch (_) {
+      _snack('Couldn\u2019t do that. Try again.');
+    }
+  }
+
+  void _repost(Post post, {bool toStory = false}) =>
+      showPostComposerSheet(context,
+          onPosted: () {},
+          initialIsStory: toStory,
+          repostOf: {
+            'id': post.id,
+            'text': post.text,
+            'imageData': post.imageData,
+            'author': {'id': post.author.id, 'name': post.author.name},
+          });
+
+  /// Holding a reel, or ⋯: quick actions on top, the rest as a list. The
+  /// reel pauses while it's open.
+  Future<void> _openMenu(Post post) async {
+    final c = _controller;
+    final wasPlaying = c?.value.isPlaying ?? false;
+    c?.pause();
+    Widget tile(InIconData icon, String label, VoidCallback onTap,
+            {bool danger = false}) =>
+        ListTile(
+          leading: InIcon(icon,
+              color: danger ? AppColors.danger : Colors.white, size: 21),
+          title: Text(label,
+              style: TextStyle(
+                  color: danger ? AppColors.danger : Colors.white,
+                  fontSize: 14.5)),
+          onTap: () {
+            Navigator.of(context).pop();
+            onTap();
+          },
+        );
+    Widget quick(InIconData icon, String label, VoidCallback onTap) =>
+        Semantics(
+          button: true,
+          label: label,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              Navigator.of(context).pop();
+              onTap();
+            },
+            child: SizedBox(
+              width: 72,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                      color: Colors.black,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: Colors.white)),
+                  alignment: Alignment.center,
+                  child: InIcon(icon, color: Colors.white, size: 22),
+                ),
+                const SizedBox(height: 6),
+                Text(label,
+                    style: const TextStyle(color: Colors.white, fontSize: 12)),
+              ]),
+            ),
+          ),
+        );
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.black,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+          side: BorderSide(color: Colors.white, width: 0.5),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const SizedBox(height: 6),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              quick(InIcons.bookmark, post.savedByMe ? 'Saved' : 'Save',
+                  () => widget.onSave(post)),
+              if (post.canShare) ...[
+                quick(InIcons.repeat, 'Repost', () => _repost(post)),
+                quick(
+                    InIcons.plus, 'Story', () => _repost(post, toStory: true)),
+              ],
+              quick(InIcons.link, 'Link', () {
+                Clipboard.setData(
+                    ClipboardData(text: '${ApiClient.baseUrl}/p/${post.id}'));
+                _snack('Link copied');
+              }),
+            ]),
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: Colors.white24),
+            if (post.isOwn) ...[
+              tile(
+                  InIcons.archive,
+                  'Archive',
+                  () => _act(
+                      () => ApiClient.patch('/feed/${post.id}/options',
+                          body: {'archived': true}),
+                      'Archived')),
+              tile(
+                  InIcons.heart,
+                  post.hideLikes ? 'Show like count' : 'Hide like count',
+                  () => _act(
+                      () => ApiClient.patch('/feed/${post.id}/options',
+                          body: {'hideLikes': !post.hideLikes}),
+                      post.hideLikes
+                          ? 'Like count shown'
+                          : 'Like count hidden')),
+              tile(
+                  InIcons.comment,
+                  post.commentsDisabled
+                      ? 'Turn on comments'
+                      : 'Turn off comments',
+                  () => _act(
+                      () => ApiClient.patch('/feed/${post.id}/options',
+                          body: {'commentsDisabled': !post.commentsDisabled}),
+                      post.commentsDisabled ? 'Comments on' : 'Comments off')),
+            ] else ...[
+              tile(
+                  InIcons.eyeoff,
+                  'Not interested',
+                  () => _act(
+                      () => ApiClient.post('/feed/${post.id}/not-interested'),
+                      'We\'ll show you fewer reels like this')),
+              tile(
+                  InIcons.mute,
+                  'Mute ${post.author.name}',
+                  () => _act(() => ApiClient.post('/mute/${post.author.id}'),
+                      'Muted ${post.author.name}')),
+              tile(InIcons.user, 'Go to ${post.author.name}',
+                  () => openProfile(context, post.author.id)),
+              tile(
+                  InIcons.block,
+                  'Report',
+                  () => showReportContentSheet(context,
+                      targetType: 'post',
+                      targetId: post.id,
+                      authorId: post.author.id,
+                      authorName: post.author.name),
+                  danger: true),
+            ],
+            const SizedBox(height: 6),
+          ]),
+        ),
+      ),
+    );
+    if (mounted &&
+        wasPlaying &&
+        widget.active &&
+        !widget.paused &&
+        !_tapPaused) {
+      _controller?.play();
+    }
+  }
+
   VideoPlayerController? _controller;
   // Sound stays as you left it from one reel to the next.
   static bool _soundOff = false;
-  bool _held = false;
   bool _tapPaused = false;
 
   // A Blend keeps everyone's players in step, so one person can't pause.
@@ -210,14 +385,7 @@ class _ReelCardState extends State<_ReelCard>
               if (!post.likedByMe) widget.onLike(post);
               _heart.forward(from: 0);
             },
-            onLongPressStart: (_) {
-              setState(() => _held = true);
-              c?.pause();
-            },
-            onLongPressEnd: (_) {
-              setState(() => _held = false);
-              if (widget.active && !widget.paused && !_tapPaused) c?.play();
-            },
+            onLongPress: () => _openMenu(post),
             child: c != null && c.value.isInitialized
                 ? FittedBox(
                     fit: BoxFit.cover,
@@ -261,61 +429,58 @@ class _ReelCardState extends State<_ReelCard>
                   color: Colors.white, size: 20),
             ),
           ),
-          // Right rail.
+          // Right rail, Instagram order (Dec 2026): Like, Comment, Repost,
+          // Share, Save, then ⋯ (the same menu as holding the reel).
           Positioned(
-            right: 8,
-            bottom: 90,
-            child: Column(
-              children: [
-                _ReelIconButton(
-                  icon: post.likedByMe ? InIcons.heart : InIcons.heart,
-                  active: post.likedByMe,
-                  activeColor: const Color(0xFFFF5266),
-                  onTap: () => widget.onLike(post),
-                  label: post.likesHidden ? null : '${post.likesCount}',
-                  semantics: post.likedByMe ? 'Unlike' : 'Like',
-                ),
-                _ReelIconButton(
-                  icon: InIcons.comment,
-                  onTap: () => widget.onOpenComments(post),
-                  label: '${post.commentsCount}',
-                  semantics: 'Comments',
-                ),
-                ShareRow(
-                    text: post.text, url: '${ApiClient.baseUrl}/p/${post.id}'),
-                _ReelIconButton(
-                  icon: InIcons.more,
-                  active: false,
-                  activeColor: Colors.white,
-                  onTap: () => showReportContentSheet(context,
-                      targetType: 'post',
-                      targetId: post.id,
-                      authorId: post.author.id,
-                      authorName: post.author.name),
-                  semantics: 'Report this reel',
-                ),
-                _ReelIconButton(
-                  icon: post.savedByMe ? InIcons.bookmark : InIcons.bookmark,
-                  active: post.savedByMe,
-                  activeColor: AppColors.gold,
-                  onTap: () => widget.onSave(post),
-                  semantics: post.savedByMe ? 'Unsave' : 'Save',
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(7),
-                    border: Border.all(color: Colors.white, width: 2),
+            right: 6,
+            bottom: 86,
+            child: SizedBox(
+              width: 56,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _ReelIconButton(
+                    icon: InIcons.heart,
+                    active: post.likedByMe,
+                    activeColor: const Color(0xFFFF3B55),
+                    onTap: () => widget.onLike(post),
+                    label: post.likesHidden ? null : _count(post.likesCount),
+                    semantics: post.likedByMe ? 'Unlike' : 'Like',
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: FittedBox(
-                    child: Avatar(
-                        src: post.author.avatarUrl, name: post.author.name),
+                  if (!post.commentsDisabled)
+                    _ReelIconButton(
+                      icon: InIcons.comment,
+                      onTap: () => widget.onOpenComments(post),
+                      label: _count(post.commentsCount),
+                      semantics: 'Comments',
+                    ),
+                  if (post.canShare)
+                    _ReelIconButton(
+                      icon: InIcons.repeat,
+                      onTap: () => _repost(post),
+                      semantics: 'Repost',
+                    ),
+                  _ReelIconButton(
+                    icon: InIcons.send,
+                    onTap: () => showShareBottomSheet(context,
+                        text: post.text,
+                        url: '${ApiClient.baseUrl}/p/${post.id}'),
+                    semantics: 'Share',
                   ),
-                ),
-              ],
+                  _ReelIconButton(
+                    icon: InIcons.bookmark,
+                    active: post.savedByMe,
+                    activeColor: Colors.white,
+                    onTap: () => widget.onSave(post),
+                    semantics: post.savedByMe ? 'Unsave' : 'Save',
+                  ),
+                  _ReelIconButton(
+                    icon: InIcons.more,
+                    onTap: () => _openMenu(post),
+                    semantics: 'More options',
+                  ),
+                ],
+              ),
             ),
           ),
           // Author, caption, audio — bottom left.
@@ -365,8 +530,7 @@ class _ReelCardState extends State<_ReelCard>
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11.5)),
+                                          color: Colors.white, fontSize: 11.5)),
                               ]),
                         ),
                       ]),
@@ -411,7 +575,7 @@ class _ReelCardState extends State<_ReelCard>
               ),
             ),
           ),
-          if (_held || _tapPaused)
+          if (_tapPaused)
             IgnorePointer(
               child: Center(
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
