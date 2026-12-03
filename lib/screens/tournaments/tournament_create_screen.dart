@@ -8,7 +8,7 @@ import 'tournament_live.dart';
 import 'tournament_screen.dart';
 import '../../widgets/insync_snack.dart';
 
-const _purple = Color(0xFFFFFFFF);
+const _purple = Color(0xFFE8112D); // brand red (was white after the no-grey pass)
 const _purpleLine = Color(0xFFFFFFFF);
 
 /// New tournament: game, players, start time, who can join. Free to enter;
@@ -194,7 +194,15 @@ class _TournamentCreateScreenState extends State<TournamentCreateScreen> {
                           _size = 16;
                         }
                       }),
-                      child: Center(child: Text(tourGameLabel(g))),
+                      child: Center(
+                          child: Text(tourGameLabel(g),
+                              style: TextStyle(
+                                  color: _game == g
+                                      ? Colors.black
+                                      : Colors.white,
+                                  fontWeight: _game == g
+                                      ? FontWeight.w700
+                                      : FontWeight.w500))),
                     ),
                   ),
               ],

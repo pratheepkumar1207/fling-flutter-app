@@ -7,7 +7,7 @@ import '../../widgets/game_seat.dart';
 import 'tournament_live.dart';
 
 const _lilac = Color(0xFFFFFFFF);
-const _purple = Color(0xFFFFFFFF);
+const _purple = Color(0xFFE8112D); // brand red (was white after the no-grey pass)
 const _gold = Color(0xFFFAC775);
 const _goldLine = Color(0xFFBA7517);
 

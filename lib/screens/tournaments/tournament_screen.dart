@@ -16,7 +16,7 @@ import 'tournament_live.dart';
 import 'tournament_watch.dart';
 import '../../widgets/insync_snack.dart';
 
-const _purple = Color(0xFFFFFFFF);
+const _purple = Color(0xFFE8112D); // brand red (was white after the no-grey pass)
 const _purpleLine = Color(0xFFFFFFFF);
 const _gold = Color(0xFFFAC775);
 const _goldLine = Color(0xFFBA7517);
