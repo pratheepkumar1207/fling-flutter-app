@@ -1,6 +1,7 @@
 import '../create/create_flow.dart';
 import 'create_room_screen.dart';
 import '../messages/message_thread_screen.dart';
+import '../../core/upload_progress.dart';
 import '../../widgets/upload_progress_bar.dart';
 import '../../core/app_messenger.dart';
 import 'dart:async';
@@ -358,26 +359,37 @@ class _AppShellState extends State<AppShell> {
       // screens like Home use TickerMode to pause their background polling.
       // A post uploading shows its progress here, over every tab.
       body: Column(children: [
-        const UploadProgressBar(),
+        // Tabs without the app's top bar: the bar keeps clear of the
+        // status bar, and the tab below doesn't add that gap again.
+        UploadProgressBar(
+            padTop: _index == _reelsTab || _index == 3 || _index == _chatTab),
         Expanded(
-          child: GestureDetector(
-              // Swipes between tabs: right to left for the next tab, left to
-              // right for the one before; on Home, left to right opens the
-              // camera (post, story, reel, live). Sideways lists inside a tab
-              // (stories, the live row) still scroll as before: they win the
-              // drag when they can move.
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: _onSwipe,
-              child: IndexedStack(index: _index, children: [
-                for (var i = 0; i < _screens.length; i++)
-                  TickerMode(
-                      enabled: i == _index,
-                      child: i == _reelsTab
-                          ? (_index == _reelsTab
-                              ? const ReelsTab()
-                              : const SizedBox.shrink())
-                          : _screens[i]),
-              ])),
+          child: ValueListenableBuilder<UploadState?>(
+            valueListenable: UploadProgress.current,
+            builder: (context, up, tabs) => up != null &&
+                    (_index == _reelsTab || _index == 3 || _index == _chatTab)
+                ? MediaQuery.removePadding(
+                    context: context, removeTop: true, child: tabs!)
+                : tabs!,
+            child: GestureDetector(
+                // Swipes between tabs: right to left for the next tab, left to
+                // right for the one before; on Home, left to right opens the
+                // camera (post, story, reel, live). Sideways lists inside a tab
+                // (stories, the live row) still scroll as before: they win the
+                // drag when they can move.
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: _onSwipe,
+                child: IndexedStack(index: _index, children: [
+                  for (var i = 0; i < _screens.length; i++)
+                    TickerMode(
+                        enabled: i == _index,
+                        child: i == _reelsTab
+                            ? (_index == _reelsTab
+                                ? const ReelsTab()
+                                : const SizedBox.shrink())
+                            : _screens[i]),
+                ])),
+          ),
         ),
       ]),
       bottomNavigationBar: Column(

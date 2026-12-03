@@ -180,7 +180,8 @@ class _FeedScreenState extends State<FeedScreen> {
 
   void _snack(String msg) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(content: Text(msg)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(insyncSnackBar(content: Text(msg)));
     }
   }
 
@@ -190,8 +191,8 @@ class _FeedScreenState extends State<FeedScreen> {
   Widget _yourStoryTile() {
     final user = context.watch<AuthProvider>().user;
     return GestureDetector(
-      onTap: () => openCreateFlow(context, mode: CreateMode.story,
-          onPosted: () {
+      onTap: () =>
+          openCreateFlow(context, mode: CreateMode.story, onPosted: () {
         _load();
         _loadStories();
       }),
@@ -359,11 +360,13 @@ class _FeedScreenState extends State<FeedScreen> {
     return spans;
   }
 
-  Future<void> _postAction(Future<dynamic> Function() call, String done,
+  // [done] can depend on the answer: mute, restrict and not interested are
+  // on/off switches on the server.
+  Future<void> _postAction(Future<dynamic> Function() call, Object done,
       {bool reload = true}) async {
     try {
-      await call();
-      _snack(done);
+      final r = await call();
+      _snack(done is String Function(dynamic) ? done(r) : '$done');
       if (reload) _load();
     } catch (e) {
       _snack(e is ApiException ? e.message : 'Something went wrong');
@@ -504,19 +507,25 @@ class _FeedScreenState extends State<FeedScreen> {
                     'Not interested',
                     () => _postAction(
                         () => ApiClient.post('/feed/${post.id}/not-interested'),
-                        'We\'ll show you fewer posts like this')),
+                        (dynamic r) => r is Map && r['hidden'] == false
+                            ? 'You\'ll see posts like this again'
+                            : 'We\'ll show you fewer posts like this')),
                 tile(
                     InIcons.mute,
                     'Mute ${post.author.name}',
                     () => _postAction(
                         () => ApiClient.post('/mute/${post.author.id}'),
-                        'Muted ${post.author.name} — change this from their profile')),
+                        (dynamic r) => r is Map && r['muted'] == false
+                            ? 'Unmuted ${post.author.name}'
+                            : 'Muted ${post.author.name} — change this from their profile')),
                 tile(
                     InIcons.block,
                     'Restrict',
                     () => _postAction(
                         () => ApiClient.post('/restrict/${post.author.id}'),
-                        'Restricted — their comments on your posts are only visible to them',
+                        (dynamic r) => r is Map && r['restricted'] == false
+                            ? 'No longer restricted'
+                            : 'Restricted — their comments on your posts are only visible to them',
                         reload: false)),
                 tile(
                     InIcons.block,

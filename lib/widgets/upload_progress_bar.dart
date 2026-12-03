@@ -10,7 +10,9 @@ import '../theme/insync_icons.dart';
 /// its picture, "Posting… 45%", a red line filling up; then "Posted", or
 /// "Couldn't post" with Retry.
 class UploadProgressBar extends StatelessWidget {
-  const UploadProgressBar({super.key});
+  /// On tabs without the app's top bar: start below the status bar.
+  final bool padTop;
+  const UploadProgressBar({super.key, this.padTop = false});
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +21,12 @@ class UploadProgressBar extends StatelessWidget {
       builder: (context, s, _) => AnimatedSize(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
-        child: s == null ? const SizedBox(width: double.infinity) : _bar(s),
+        child: s == null
+            ? const SizedBox(width: double.infinity)
+            : Padding(
+                padding: EdgeInsets.only(
+                    top: padTop ? MediaQuery.paddingOf(context).top : 0),
+                child: ColoredBox(color: Colors.black, child: _bar(s))),
       ),
     );
   }

@@ -91,51 +91,80 @@ class UploadProgress {
     current.value = null;
   }
 
+  /// Tests send through package:http (so a MockClient can answer); the
+  /// app writes to the socket itself so the number follows the real upload.
+  @visibleForTesting
+  static bool useHttpPackage = false;
+
   /// POST with JSON, reporting how much of the body has gone (0..0.97);
   /// the last bit is the server saving it.
   static Future<dynamic> postWithProgress(String path,
       Map<String, dynamic> body, void Function(double) onProgress) async {
     final bytes = utf8.encode(jsonEncode(body));
-    final req =
-        http.StreamedRequest('POST', Uri.parse('${ApiClient.baseUrl}$path'))
-          ..headers['Content-Type'] = 'application/json'
-          ..headers['X-Device-Name'] = ApiClient.deviceName
-          ..contentLength = bytes.length;
+    final uri = Uri.parse('${ApiClient.baseUrl}$path');
     final token = ApiClient.tokenGetter?.call();
-    if (token != null && token.isNotEmpty) {
-      req.headers['Authorization'] = 'Bearer $token';
-    }
-    final responseFuture = req.send();
-    const chunk = 64 * 1024;
-    var sent = 0;
-    for (var i = 0; i < bytes.length; i += chunk) {
-      final end = i + chunk < bytes.length ? i + chunk : bytes.length;
-      req.sink.add(bytes.sublist(i, end));
-      sent = end;
-      onProgress(0.97 * sent / bytes.length);
-      // Lets the socket drain so the number follows the real upload.
-      await Future<void>.delayed(Duration.zero);
-    }
-    await req.sink.close();
-    http.StreamedResponse res;
+    const chunk = 32 * 1024;
+    int status;
+    String text;
     try {
-      res = await responseFuture.timeout(ApiClient.sendTimeout);
+      if (useHttpPackage) {
+        final req = http.Request('POST', uri)
+          ..headers['Content-Type'] = 'application/json'
+          ..bodyBytes = bytes;
+        if (token != null && token.isNotEmpty) {
+          req.headers['Authorization'] = 'Bearer $token';
+        }
+        onProgress(0.5);
+        final res = await http.Client().send(req);
+        status = res.statusCode;
+        text = await res.stream.bytesToString();
+      } else {
+        final client = HttpClient()
+          ..connectionTimeout = const Duration(seconds: 20);
+        try {
+          final req = await client.postUrl(uri);
+          req.headers
+            ..contentType = ContentType.json
+            ..set('X-Device-Name', ApiClient.deviceName);
+          if (token != null && token.isNotEmpty) {
+            req.headers.set('Authorization', 'Bearer $token');
+          }
+          req.contentLength = bytes.length;
+          // flush() waits until the socket has taken the chunk, so the
+          // number is what has really left the phone.
+          for (var i = 0; i < bytes.length; i += chunk) {
+            final end = i + chunk < bytes.length ? i + chunk : bytes.length;
+            req.add(bytes.sublist(i, end));
+            await req.flush();
+            onProgress(0.97 * end / bytes.length);
+          }
+          final res = await req.close().timeout(ApiClient.sendTimeout);
+          status = res.statusCode;
+          text = await res.transform(utf8.decoder).join();
+        } finally {
+          client.close();
+        }
+      }
     } on TimeoutException {
       throw ApiException(
           'This is taking too long. Check your connection and try again.',
           status: 0);
     } on SocketException {
       throw ApiException('No internet connection.', status: 0);
+    } on HttpException {
+      throw ApiException('No internet connection.', status: 0);
+    } on http.ClientException {
+      throw ApiException('No internet connection.', status: 0);
     }
-    final text = await res.stream.bytesToString();
     dynamic data;
     try {
       data = text.isEmpty ? null : jsonDecode(text);
     } catch (_) {}
-    if (res.statusCode < 200 || res.statusCode >= 300) {
+    if (status == 401) ApiClient.onUnauthorized?.call();
+    if (status < 200 || status >= 300) {
       throw ApiException(
           data is Map ? (data['error'] ?? 'Couldn’t post') : 'Couldn’t post',
-          status: res.statusCode);
+          status: status);
     }
     return data;
   }

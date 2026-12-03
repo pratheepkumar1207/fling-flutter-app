@@ -119,10 +119,11 @@ class _ReelCardState extends State<_ReelCard>
   void _snack(String text) => ScaffoldMessenger.of(context)
       .showSnackBar(insyncSnackBar(content: Text(text)));
 
-  Future<void> _act(Future<dynamic> Function() call, String done) async {
+  // [done] can depend on the answer: some of these are on/off switches.
+  Future<void> _act(Future<dynamic> Function() call, Object done) async {
     try {
-      await call();
-      _snack(done);
+      final r = await call();
+      _snack(done is String Function(dynamic) ? done(r) : '$done');
     } catch (_) {
       _snack('Couldn\u2019t do that. Try again.');
     }
@@ -248,12 +249,17 @@ class _ReelCardState extends State<_ReelCard>
                   'Not interested',
                   () => _act(
                       () => ApiClient.post('/feed/${post.id}/not-interested'),
-                      'We\'ll show you fewer reels like this')),
+                      (dynamic r) => r is Map && r['hidden'] == false
+                          ? 'You\'ll see reels like this again'
+                          : 'We\'ll show you fewer reels like this')),
               tile(
                   InIcons.mute,
                   'Mute ${post.author.name}',
-                  () => _act(() => ApiClient.post('/mute/${post.author.id}'),
-                      'Muted ${post.author.name}')),
+                  () => _act(
+                      () => ApiClient.post('/mute/${post.author.id}'),
+                      (dynamic r) => r is Map && r['muted'] == false
+                          ? 'Unmuted ${post.author.name}'
+                          : 'Muted ${post.author.name}')),
               tile(InIcons.user, 'Go to ${post.author.name}',
                   () => openProfile(context, post.author.id)),
               tile(

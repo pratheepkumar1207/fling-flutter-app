@@ -11,6 +11,7 @@ import 'package:insync/widgets/upload_progress_bar.dart';
 /// Posting like Instagram: the bar fills to 100%, says Posted, then goes;
 /// a failure says Couldn't post with Retry.
 void main() {
+  UploadProgress.useHttpPackage = true;
   Future<void> show(WidgetTester t) => t.pumpWidget(MaterialApp(
       theme: AppTheme.darkWithoutWebFonts(),
       home: const Scaffold(body: Column(children: [UploadProgressBar()]))));
@@ -20,23 +21,23 @@ void main() {
     final seen = <double>[];
     var done = false;
     await t.runAsync(() => http.runWithClient(() async {
+          UploadProgress.current.addListener(() {
+            final p = UploadProgress.current.value?.progress;
+            if (p != null) seen.add(p);
+          });
           final f = UploadProgress.start(
               path: '/feed',
               body: {'videoData': 'x' * 400000},
               label: 'Posting your reel',
               isVideo: true,
               onDone: () => done = true);
-          UploadProgress.current.addListener(() {
-            final p = UploadProgress.current.value?.progress;
-            if (p != null) seen.add(p);
-          });
           await f;
         },
             () => MockClient(
                 (req) async => http.Response(jsonEncode({'id': 'p1'}), 200))));
     await t.pump();
     expect(done, isTrue);
-    expect(seen.any((p) => p > 0 && p < 1), isTrue);
+    expect(seen.any((p) => p > 0 && p < 1), isTrue); // went up in steps
     expect(find.text('Posted'), findsOneWidget);
     // It hides itself after 3 seconds (a real timer).
     await t.runAsync(
