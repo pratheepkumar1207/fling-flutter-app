@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../notifications/notification_bell.dart';
 import '../../widgets/insync_brand.dart';
 import '../../widgets/skeletons.dart';
 
@@ -920,6 +921,56 @@ class _MessagesScreenState extends State<MessagesScreen> {
       backgroundColor: AppColors.bg,
       body: SafeArea(
         child: Column(children: [
+          // No app top bar on Chat (Dec 2026): its own title, the bell, and
+          // the action that used to float at the bottom.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 12, 2),
+            child: Row(children: [
+              Expanded(
+                child: Text(
+                    switch (_tab) {
+                      'updates' => 'Updates',
+                      'communities' => 'Communities',
+                      'blends' => 'Blends',
+                      'calls' => 'Calls',
+                      _ => 'Chats',
+                    },
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800)),
+              ),
+              const NotificationBell(),
+              const SizedBox(width: 6),
+              Semantics(
+                button: true,
+                label: _actionTooltip,
+                child: Material(
+                  color: AppColors.primary,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: _headerAction,
+                    child: SizedBox.square(
+                      dimension: 38,
+                      child: Center(
+                        child: InIcon(
+                            _tab == 'chats'
+                                ? InIcons.edit
+                                : _tab == 'updates'
+                                    ? InIcons.camera
+                                    : _tab == 'calls'
+                                        ? InIcons.phone
+                                        : InIcons.plus,
+                            size: 19,
+                            color: Colors.white),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ]),
+          ),
           _ChatTabs(
             tab: _tab,
             unread: _unreadChats,
@@ -967,26 +1018,6 @@ class _MessagesScreenState extends State<MessagesScreen> {
             ),
           ),
         ]),
-      ),
-      floatingActionButton: Semantics(
-        button: true,
-        label: _actionTooltip,
-        child: FloatingActionButton(
-          heroTag: 'chat-action',
-          tooltip: _actionTooltip,
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          onPressed: _headerAction,
-          child: InIcon(
-              _tab == 'chats'
-                  ? InIcons.edit
-                  : _tab == 'updates'
-                      ? InIcons.camera
-                      : _tab == 'calls'
-                          ? InIcons.phone
-                          : InIcons.plus,
-              color: Colors.white),
-        ),
       ),
     );
   }

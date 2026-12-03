@@ -221,7 +221,11 @@ class _InsyncFeatureHubScreenState extends State<InsyncFeatureHubScreen> {
 /// first. Opening it sets your own vibe so others can find you too.
 class VibeMatchScreen extends StatefulWidget {
   final String vibe;
-  const VibeMatchScreen({super.key, this.vibe = 'movie'});
+
+  /// Shown as a tab inside Discover: no top bar or back arrow.
+  final bool embedded;
+  const VibeMatchScreen(
+      {super.key, this.vibe = 'movie', this.embedded = false});
 
   @override
   State<VibeMatchScreen> createState() => _VibeMatchScreenState();
@@ -275,15 +279,23 @@ class _VibeMatchScreenState extends State<VibeMatchScreen> {
     final (want, invite, roomType) = _copy;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: _bar(context, 'Vibe Match', actions: [
-        TextButton(onPressed: _stop, child: const Text('Stop my vibe')),
-      ]),
+      appBar: widget.embedded
+          ? null
+          : _bar(context, 'Vibe Match', actions: [
+              TextButton(onPressed: _stop, child: const Text('Stop my vibe')),
+            ]),
       body: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Align(
-              alignment: Alignment.centerLeft,
-              child: _VibeChips(selected: _vibe, onPick: _setVibe)),
+          padding: EdgeInsets.fromLTRB(16, widget.embedded ? 10 : 4, 8, 8),
+          child: Row(children: [
+            Expanded(
+              child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _VibeChips(selected: _vibe, onPick: _setVibe)),
+            ),
+            if (widget.embedded)
+              TextButton(onPressed: _stop, child: const Text('Stop')),
+          ]),
         ),
         Expanded(
           child: people == null

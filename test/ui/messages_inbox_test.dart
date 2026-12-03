@@ -1,4 +1,5 @@
 import 'package:insync/core/auth_provider.dart';
+import 'package:insync/core/socket_service.dart';
 import 'package:insync/models/message.dart';
 import 'package:insync/models/user.dart';
 import 'package:insync/screens/messages/messages_screen.dart';
@@ -74,8 +75,12 @@ Future<void> _render(WidgetTester t, Size size, double scale) async {
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.resetPhysicalSize);
   addTearDown(t.view.resetDevicePixelRatio);
-  await t.pumpWidget(ChangeNotifierProvider<AuthProvider>.value(
-    value: _FakeAuth(),
+  await t.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider<AuthProvider>.value(value: _FakeAuth()),
+      // The bell in Chat's header listens on the app's connection.
+      ChangeNotifierProvider<SocketService>(create: (_) => SocketService()),
+    ],
     child: MaterialApp(
       theme: AppTheme.darkWithoutWebFonts(),
       builder: (context, w) => MediaQuery(
@@ -142,7 +147,12 @@ void main() {
 
       await _scrollTo(t, find.text('Vikram'));
       expect(find.text('Recent'), findsOneWidget);
-      expect(find.textContaining('Watching A really long film'), findsWidgets);
+      // On a small phone with big text this row can sit just below the
+      // fold now that Chat has its own header: it's still there.
+      expect(
+          find.textContaining('Watching A really long film',
+              skipOffstage: false),
+          findsWidgets);
       // canJoin false → no "· Join".
       expect(find.text('Playing Ludo'), findsOneWidget);
       expect(find.bySemanticsLabel('Seen'), findsOneWidget);

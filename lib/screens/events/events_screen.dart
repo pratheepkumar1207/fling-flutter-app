@@ -38,7 +38,9 @@ const _kRoomTypeStyles = {
 /// notification a few minutes before the room's scheduledAt, not just a
 /// relabeled "View room" link.
 class EventsScreen extends StatefulWidget {
-  const EventsScreen({super.key});
+  /// Shown as a tab inside Discover: no top bar or back arrow.
+  final bool embedded;
+  const EventsScreen({super.key, this.embedded = false});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -102,7 +104,9 @@ class _EventsScreenState extends State<EventsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const InsyncPageTitle('Upcoming')),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const InsyncPageTitle('Upcoming')),
       body: _loading
           ? const Center(child: Spinner())
           : _events.isEmpty
@@ -163,7 +167,9 @@ class _EventsScreenState extends State<EventsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               constraints: const BoxConstraints(minWidth: 46),
               decoration: BoxDecoration(
-                  color: AppColors.surface2, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                  color: AppColors.surface2,
+                  border: Border.fromBorderSide(
+                      BorderSide(color: AppColors.border, width: 0.8)),
                   borderRadius: BorderRadius.circular(8)),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

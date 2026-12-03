@@ -98,7 +98,7 @@ void main() {
   testWidgets('Messages renders search, filters and empty state', (t) async {
     final key = await _render(t, const MessagesScreen());
     expect(t.takeException(), isNull);
-    expect(find.text('Chats'), findsOneWidget);
+    expect(find.text('Chats'), findsWidgets); // title and tab
     for (final tab in ['Updates', 'Communities', 'Blends', 'Calls']) {
       expect(find.bySemanticsLabel(tab), findsOneWidget);
     }
@@ -118,10 +118,15 @@ void main() {
   testWidgets('Chat tabs change with a swipe', (t) async {
     await _render(t, const MessagesScreen());
     bool selected(String tab) =>
-        t.getSemantics(find.bySemanticsLabel(tab)).flagsCollection.isSelected == ui.Tristate.isTrue;
+        t
+            .getSemantics(find.bySemanticsLabel(tab).last)
+            .flagsCollection
+            .isSelected ==
+        ui.Tristate.isTrue;
     expect(selected('Chats'), isTrue);
     // All five tabs fit on a normal phone: no hidden Calls.
-    expect(t.getRect(find.bySemanticsLabel('Calls')).right, lessThanOrEqualTo(390));
+    expect(t.getRect(find.bySemanticsLabel('Calls')).right,
+        lessThanOrEqualTo(390));
     // Right to left: the next tab.
     await t.fling(find.byType(PageView), const Offset(-300, 0), 1000);
     await t.pumpAndSettle();

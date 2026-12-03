@@ -45,7 +45,8 @@ class _NotificationBellState extends State<NotificationBell> {
 
   void _bindSocket() {
     if (_bound) return;
-    final socket = context.read<SocketService>().socket;
+    // Not there in some widget tests (the app always has it).
+    final socket = Provider.of<SocketService?>(context, listen: false)?.socket;
     if (socket == null) return;
     _bound = true;
     socket.on('notification:new', (data) {

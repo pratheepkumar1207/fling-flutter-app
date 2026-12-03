@@ -32,7 +32,12 @@ class SwipeCard extends StatefulWidget {
     this.onOpen,
     this.onLongPress,
     this.onJoinLobby,
+    this.draggable = true,
   });
+
+  /// False on Discover (Dec 2026): decided with the buttons, so a sideways
+  /// swipe can change the tab instead.
+  final bool draggable;
 
   @override
   State<SwipeCard> createState() => _SwipeCardState();
@@ -123,9 +128,9 @@ class _SwipeCardState extends State<SwipeCard> {
         (-_drag.dy / _kThreshold).clamp(0.0, 1.0) * (1 - like) * (1 - nope);
 
     return GestureDetector(
-      onPanStart: _onPanStart,
-      onPanUpdate: _onPanUpdate,
-      onPanEnd: _onPanEnd,
+      onPanStart: widget.draggable ? _onPanStart : null,
+      onPanUpdate: widget.draggable ? _onPanUpdate : null,
+      onPanEnd: widget.draggable ? _onPanEnd : null,
       onTapUp: widget.active ? (d) => _tapAt(d.localPosition) : null,
       onLongPress: widget.active ? widget.onLongPress : null,
       child: AnimatedContainer(
@@ -164,9 +169,7 @@ class _SwipeCardState extends State<SwipeCard> {
                           height: 3,
                           margin: const EdgeInsets.symmetric(horizontal: 2),
                           decoration: BoxDecoration(
-                            color: i == _photo
-                                ? Colors.white
-                                : Colors.black,
+                            color: i == _photo ? Colors.white : Colors.black,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),

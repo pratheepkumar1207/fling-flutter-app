@@ -12,7 +12,9 @@ import 'peek_card.dart';
 /// Your matches (GET /swipe/matches): the newest along the top, then
 /// everyone, with Join when they're in a lobby you can see.
 class DiscoverMatchesScreen extends StatefulWidget {
-  const DiscoverMatchesScreen({super.key});
+  /// Shown as a tab inside Discover: no top bar or back arrow.
+  final bool embedded;
+  const DiscoverMatchesScreen({super.key, this.embedded = false});
 
   @override
   State<DiscoverMatchesScreen> createState() => _DiscoverMatchesScreenState();
@@ -75,106 +77,134 @@ class _DiscoverMatchesScreenState extends State<DiscoverMatchesScreen> {
                 ?.isAfter(DateTime.now().subtract(const Duration(days: 7))) ??
             false)
         .toList();
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        leading: IconButton(
-            tooltip: 'Back',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const InIcon(InIcons.back, color: Colors.white)),
-        title: _searching
-            ? TextField(
-                autofocus: true,
-                onChanged: (v) => setState(() => _q = v.trim()),
-                decoration: const InputDecoration(
-                    hintText: 'Search matches', border: InputBorder.none),
-              )
-            : const Text('Matches'),
-        actions: [
-          IconButton(
-            onPressed: () => setState(() {
-              _searching = !_searching;
-              if (!_searching) _q = '';
-            }),
-            icon: InIcon(_searching ? InIcons.close : InIcons.search,
-                color: Colors.white),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: Spinner())
-          : _matches.isEmpty
-              ? const Center(
-                  child: Text('No matches yet.\nKeep swiping in Discover.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textFaint)))
-              : RefreshIndicator(
-                  color: DColors.red,
-                  onRefresh: _load,
-                  child: ListView(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      children: [
-                        if (fresh.isNotEmpty && _q.isEmpty) ...[
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 6, 16, 8),
-                            child: Text('New',
-                                style: TextStyle(
-                                    color: DColors.dim,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600)),
-                          ),
-                          SizedBox(
-                            height: 86,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
-                              itemCount: fresh.length,
-                              separatorBuilder: (_, __) =>
-                                  const SizedBox(width: 12),
-                              itemBuilder: (_, i) {
-                                final m = fresh[i];
-                                return GestureDetector(
-                                  onTap: () => _chat(m),
-                                  onLongPress: () => showPeekCard(
-                                      context, m['userId'] as String),
-                                  child: Column(children: [
-                                    PersonFace(
-                                        avatarUrl: m['avatarUrl'] as String?,
-                                        name: '${m['name']}',
-                                        size: 56,
-                                        ring: RingKind.lobby,
-                                        online: m['online'] == true),
-                                    const SizedBox(height: 4),
-                                    SizedBox(
-                                      width: 64,
-                                      child: Text(
-                                          '${m['name']}'.split(' ').first,
-                                          textAlign: TextAlign.center,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(fontSize: 12)),
-                                    ),
-                                  ]),
-                                );
-                              },
-                            ),
-                          ),
-                        ],
+    final Widget content = _loading
+        ? const Center(child: Spinner())
+        : _matches.isEmpty
+            ? const Center(
+                child: Text('No matches yet.\nKeep swiping in Discover.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: AppColors.textFaint)))
+            : RefreshIndicator(
+                color: DColors.red,
+                onRefresh: _load,
+                child: ListView(
+                    padding: const EdgeInsets.only(bottom: 20),
+                    children: [
+                      if (fresh.isNotEmpty && _q.isEmpty) ...[
                         const Padding(
-                          padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                          child: Text('All matches',
+                          padding: EdgeInsets.fromLTRB(16, 6, 16, 8),
+                          child: Text('New',
                               style: TextStyle(
                                   color: DColors.dim,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600)),
                         ),
-                        for (final m in list) _row(m),
-                      ]),
+                        SizedBox(
+                          height: 86,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            itemCount: fresh.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 12),
+                            itemBuilder: (_, i) {
+                              final m = fresh[i];
+                              return GestureDetector(
+                                onTap: () => _chat(m),
+                                onLongPress: () => showPeekCard(
+                                    context, m['userId'] as String),
+                                child: Column(children: [
+                                  PersonFace(
+                                      avatarUrl: m['avatarUrl'] as String?,
+                                      name: '${m['name']}',
+                                      size: 56,
+                                      ring: RingKind.lobby,
+                                      online: m['online'] == true),
+                                  const SizedBox(height: 4),
+                                  SizedBox(
+                                    width: 64,
+                                    child: Text('${m['name']}'.split(' ').first,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12)),
+                                  ),
+                                ]),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: Text('All matches',
+                            style: TextStyle(
+                                color: DColors.dim,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                      for (final m in list) _row(m),
+                    ]),
+              );
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.bg,
+              leading: IconButton(
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const InIcon(InIcons.back, color: Colors.white)),
+              title: _searching
+                  ? TextField(
+                      autofocus: true,
+                      onChanged: (v) => setState(() => _q = v.trim()),
+                      decoration: const InputDecoration(
+                          hintText: 'Search matches', border: InputBorder.none),
+                    )
+                  : const Text('Matches'),
+              actions: [
+                IconButton(
+                  onPressed: () => setState(() {
+                    _searching = !_searching;
+                    if (!_searching) _q = '';
+                  }),
+                  icon: InIcon(_searching ? InIcons.close : InIcons.search,
+                      color: Colors.white),
                 ),
+              ],
+            ),
+      body: widget.embedded && _matches.isNotEmpty
+          ? Column(children: [_searchBox(), Expanded(child: content)])
+          : content,
     );
   }
+
+  // Inside Discover there's no top bar, so search is a box over the list.
+  Widget _searchBox() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+        child: TextField(
+          onChanged: (v) => setState(() => _q = v.trim()),
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'Search matches',
+            isDense: true,
+            filled: true,
+            fillColor: Colors.black,
+            prefixIcon: const Padding(
+              padding: EdgeInsets.all(10),
+              child: InIcon(InIcons.search, size: 18, color: Colors.white),
+            ),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(99),
+                borderSide: const BorderSide(color: Colors.white)),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(99),
+                borderSide: const BorderSide(color: Colors.white)),
+          ),
+        ),
+      );
 
   Widget _row(Map<String, dynamic> m) {
     final room = m['activeRoom'] as Map?;

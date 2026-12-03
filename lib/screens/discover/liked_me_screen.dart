@@ -17,7 +17,9 @@ import '../../widgets/insync_snack.dart';
 /// People who liked you (GET /swipe/likes). VIPs see everyone and can like
 /// back to match; others see the first two and a blurred rest.
 class LikedMeScreen extends StatefulWidget {
-  const LikedMeScreen({super.key});
+  /// Shown as a tab inside Discover: no top bar or back arrow.
+  final bool embedded;
+  const LikedMeScreen({super.key, this.embedded = false});
 
   @override
   State<LikedMeScreen> createState() => _LikedMeScreenState();
@@ -53,8 +55,8 @@ class _LikedMeScreenState extends State<LikedMeScreen> {
                 name: p['name'] as String? ?? '',
                 avatarUrl: p['avatarUrl'] as String?)));
       } else {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(insyncSnackBar(content: Text('You liked ${p['name']}')));
+        ScaffoldMessenger.of(context).showSnackBar(
+            insyncSnackBar(content: Text('You liked ${p['name']}')));
       }
       _load();
     } on ApiException catch (e) {
@@ -77,18 +79,21 @@ class _LikedMeScreenState extends State<LikedMeScreen> {
     final locked = people.where((p) => p['hidden'] == true).length;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        leading: InIconButton(InIcons.back,
-            tooltip: 'Back', onPressed: () => Navigator.of(context).maybePop()),
-        title: Row(children: [
-          const Text('Liked you'),
-          if (count > 0) ...[
-            const SizedBox(width: 8),
-            DChip('$count', tone: DTone.red, fontSize: 12)
-          ],
-        ]),
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: AppColors.bg,
+              leading: InIconButton(InIcons.back,
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.of(context).maybePop()),
+              title: Row(children: [
+                const Text('Liked you'),
+                if (count > 0) ...[
+                  const SizedBox(width: 8),
+                  DChip('$count', tone: DTone.red, fontSize: 12)
+                ],
+              ]),
+            ),
       body: d == null
           ? const Center(child: Spinner())
           : count == 0

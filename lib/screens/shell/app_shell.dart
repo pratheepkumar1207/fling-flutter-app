@@ -343,7 +343,11 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       // Reels play full screen, without the top bar.
-      appBar: _index == _reelsTab ? null : InsyncTopBar(popcorn: _index == 2),
+      // Reels play full screen; Discover and Chat have their own headers
+      // (with the bell) instead of the app's top bar.
+      appBar: _index == _reelsTab || _index == 3 || _index == _chatTab
+          ? null
+          : InsyncTopBar(popcorn: _index == 2),
       // Lets Home's own scroll content show (blurred) through the glass
       // bottom nav instead of the bar sitting over a dead solid-color gap —
       // see LiquidGlassBottomNav.

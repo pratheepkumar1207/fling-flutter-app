@@ -1,0 +1,71 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:insync/core/auth_provider.dart';
+import 'package:insync/core/socket_service.dart';
+import 'package:insync/models/user.dart';
+import 'package:insync/screens/discover/discover_screen.dart';
+import 'package:insync/screens/messages/messages_screen.dart';
+import 'package:insync/theme/app_theme.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Pictures of the Discover and Chat tabs, as the app shows them (top bar
+/// over the screen), with --update-goldens. Nothing is checked otherwise.
+class _FakeAuth extends AuthProvider {
+  final User _u = User.fromJson({'id': 'me', 'name': 'Me', 'isVip': false, 'coinBalance': 1250});
+  @override
+  User? get user => _u;
+}
+
+final _client = MockClient((req) async =>
+    http.Response(jsonEncode(req.url.path.contains('conversations') || req.url.path.contains('messages') ? [] : []), 200,
+        headers: {'content-type': 'application/json'}));
+
+final _key = GlobalKey();
+
+void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    for (final c in ['com.llfbandit.record/messages', 'flutter.baseflow.com/geolocator', 'flutter.baseflow.com/permissions/methods']) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(MethodChannel(c), (_) async => null);
+    }
+    final loader = FontLoader('Roboto');
+    loader.addFont(File('test/fixtures/roboto-regular.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
+    await loader.load();
+  });
+
+  for (final (name, screen) in [('discover', const DiscoverScreen()), ('chat', const MessagesScreen())]) {
+    testWidgets('$name tab', (t) async {
+      if (!autoUpdateGoldenFiles) return;
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      await http.runWithClient(() async {
+        await t.pumpWidget(MultiProvider(
+          providers: [
+            ChangeNotifierProvider<AuthProvider>.value(value: _FakeAuth()),
+            ChangeNotifierProvider<SocketService>(create: (_) => SocketService()),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.darkWithoutWebFonts(),
+            builder: (c, child) => RepaintBoundary(key: _key, child: child),
+            home: Scaffold(body: screen),
+          ),
+        ));
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+        await t.pump(const Duration(seconds: 1));
+      }, () => _client);
+      await expectLater(find.byKey(_key), matchesGoldenFile('../../build/tester/tab-$name.png'));
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 5));
+    });
+  }
+}
