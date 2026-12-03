@@ -133,7 +133,7 @@ class _BlendScreenState extends State<BlendScreen> {
       if (mounted) {
         setState(() {
           _loading = false;
-          _error = 'Could not load this Blend';
+          _error = 'Could not load this Deck';
         });
       }
     }
@@ -279,7 +279,7 @@ class _BlendScreenState extends State<BlendScreen> {
   void _onRemoved(dynamic data) {
     if (!mounted || !_mine(data)) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(insyncSnackBar(content: Text('This Blend has ended')));
+        .showSnackBar(insyncSnackBar(content: Text('This Deck has ended')));
     Navigator.of(context).maybePop();
   }
 
@@ -517,7 +517,7 @@ class _BlendScreenState extends State<BlendScreen> {
               ),
             ),
             IconButton(
-              tooltip: 'Blend settings',
+              tooltip: 'Deck settings',
               onPressed: _openSettings,
               icon: const InIcon(InIcons.tune, color: Colors.white),
             ),
@@ -609,7 +609,7 @@ class _BlendScreenState extends State<BlendScreen> {
         backgroundColor: Colors.black,
         appBar: AppBar(backgroundColor: Colors.black),
         body: Center(
-            child: Text(_error ?? 'This Blend isn’t available',
+            child: Text(_error ?? 'This Deck isn’t available',
                 style: const TextStyle(color: AppColors.textFaint))),
       );
     }
@@ -635,7 +635,7 @@ class _BlendScreenState extends State<BlendScreen> {
                   onSave: _save,
                   onOpenComments: _comments,
                   emptyText:
-                      'No liked reels yet.\nLike some reels and they’ll show up here for everyone in this Blend.',
+                      'No liked reels yet.\nLike some reels and they’ll show up here for everyone in this Deck.',
                 ),
                 if (_locked)
                   Positioned(

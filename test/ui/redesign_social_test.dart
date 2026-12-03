@@ -102,9 +102,9 @@ void main() {
     for (final tab in ['Stories', 'Communities', 'Calls']) {
       expect(find.bySemanticsLabel(tab), findsOneWidget);
     }
-    // Blends moved to the header, next to the bell.
-    expect(find.byTooltip('Blends'), findsOneWidget);
-    expect(find.byTooltip('New chat, group, community or blend'), findsOneWidget);
+    // Decks moved to the header, next to the bell.
+    expect(find.byTooltip('Decks'), findsOneWidget);
+    expect(find.byTooltip('New chat, group, community or deck'), findsOneWidget);
     // No title bar: search sits at the top of the chats list.
     expect(find.text('People, groups, communities'), findsOneWidget);
     // Each top tab switches the title.

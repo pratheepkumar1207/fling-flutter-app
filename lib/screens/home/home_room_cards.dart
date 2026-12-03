@@ -245,7 +245,7 @@ class HomeBlendCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Reels Blend $title',
+      label: 'Reels Deck $title',
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
@@ -264,7 +264,7 @@ class HomeBlendCard extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _Kind(InIcons.play, 'REELS BLEND', Color(0xFFFF5266)),
+                    const _Kind(InIcons.play, 'REELS DECK', Color(0xFFFF5266)),
                     const SizedBox(height: 2),
                     Text(title,
                         maxLines: 1,

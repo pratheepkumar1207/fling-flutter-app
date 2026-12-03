@@ -83,7 +83,7 @@ class Blend {
   String title(String? myId) {
     if (name != null && name!.isNotEmpty) return name!;
     final o = others(myId).map((m) => m.firstName).toList();
-    if (o.isEmpty) return 'Blend';
+    if (o.isEmpty) return 'Deck';
     if (o.length == 1) return o.first;
     if (o.length == 2) return '${o[0]} and ${o[1]}';
     return '${o[0]}, ${o[1]} and ${o.length - 2} more';

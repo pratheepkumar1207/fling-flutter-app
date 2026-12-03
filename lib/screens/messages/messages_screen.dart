@@ -377,9 +377,9 @@ class _MessagesScreenState extends State<MessagesScreen> {
   String get _actionTooltip => switch (_tab) {
         'updates' => 'Add to your story',
         'communities' => 'New community',
-        'blends' => 'New blend',
+        'blends' => 'New deck',
         'calls' => 'New call',
-        _ => 'New chat, group, community or blend',
+        _ => 'New chat, group, community or deck',
       };
 
   void _headerAction() {
@@ -402,10 +402,10 @@ class _MessagesScreenState extends State<MessagesScreen> {
         builder: (ctx) => Scaffold(
           backgroundColor: AppColors.bg,
           appBar: AppBar(
-            title: const Text('Blends'),
+            title: const Text('Decks'),
             actions: [
               IconButton(
-                tooltip: 'New blend',
+                tooltip: 'New deck',
                 onPressed: () => startNewBlend(ctx, onCreated: _bumpLists),
                 icon: const InIcon(InIcons.plus, color: Colors.white),
               ),
@@ -457,7 +457,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
               'group'),
           item(InIcons.community, 'New community',
               'Bring groups together under one roof', 'community'),
-          item(InIcons.plus, 'New blend',
+          item(InIcons.plus, 'New deck',
               'A reels feed you and friends all liked', 'blend'),
           const SizedBox(height: 8),
         ]),
@@ -983,7 +983,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                   final tabName = switch (_tab) {
                     'updates' => 'Stories',
                     'communities' => 'Communities',
-                    'blends' => 'Blends',
+                    'blends' => 'Decks',
                     'calls' => 'Calls',
                     _ => 'Chats',
                   };
@@ -1038,7 +1038,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 }),
               ),
               IconButton(
-                tooltip: 'Blends',
+                tooltip: 'Decks',
                 onPressed: _openBlends,
                 icon: const InIcon(InIcons.blendCards,
                     size: 25, strokeWidth: 1.5, color: Colors.white),

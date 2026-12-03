@@ -58,11 +58,11 @@ Future<Blend?> showDmBlendSheet(BuildContext context, String userId) async {
 Future<void> startNewBlend(BuildContext context,
     {VoidCallback? onCreated}) async {
   final picked = await showPeoplePicker(context,
-      title: 'Start a Blend', doneLabel: 'Start');
+      title: 'Start a Deck', doneLabel: 'Start');
   if (picked == null || picked.isEmpty || !context.mounted) return;
   if (picked.length > 7) {
     ScaffoldMessenger.of(context).showSnackBar(
-        insyncSnackBar(content: Text('A Blend can have up to 8 people')));
+        insyncSnackBar(content: Text('A Deck can have up to 8 people')));
     return;
   }
   final blend = await _createBlend(context, picked.map((p) => p.id).toList());
@@ -104,7 +104,7 @@ class _Faces extends StatelessWidget {
   }
 }
 
-/// "You and Bala · Blend" with Open Blend / Watch together. [onOpen]
+/// "You and Bala · Deck" with Open Blend / Watch together. [onOpen]
 /// runs first (e.g. to close the sheet it sits in).
 class BlendCard extends StatelessWidget {
   final Blend blend;
@@ -132,7 +132,7 @@ class BlendCard extends StatelessWidget {
           style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.text,
               side: const BorderSide(color: AppColors.border)),
-          child: const FittedBox(child: Text('Open Blend')),
+          child: const FittedBox(child: Text('Open Deck')),
         ),
       ),
       const SizedBox(width: 8),
@@ -158,7 +158,7 @@ class BlendCard extends StatelessWidget {
             _Faces(people: faces, size: 26),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('$title · Blend',
+              child: Text('$title · Deck',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -175,7 +175,7 @@ class BlendCard extends StatelessWidget {
       children: [
         _Faces(people: faces, size: 44),
         const SizedBox(height: 10),
-        Text('$title · Blend',
+        Text('$title · Deck',
             textAlign: TextAlign.center,
             style: const TextStyle(
                 color: AppColors.text,
@@ -294,13 +294,13 @@ class BlendsRowState extends State<BlendsRow> {
                   child:
                       InIcon(InIcons.plus, color: Color(0xFFFFCCD2), size: 18)),
             ),
-            title: 'New Blend',
+            title: 'New Deck',
             onTap: () => startNewBlend(context, onCreated: reload),
           ),
           for (final b in _blends)
             pill(
               face: _Faces(people: b.others(myId), size: 38),
-              title: '${b.title(myId)} · Blend',
+              title: '${b.title(myId)} · Deck',
               sub: b.watching.any((id) => id != myId)
                   ? 'Watching now'
                   : 'Reels for you',
@@ -318,7 +318,7 @@ class BlendsRowState extends State<BlendsRow> {
   }
 }
 
-/// The dashed outline on "New Blend".
+/// The dashed outline on "New Deck".
 class _DashedBorderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {

@@ -1169,7 +1169,7 @@ class _MessageThreadScreenState extends State<MessageThreadScreen> {
           ),
         ),
         InIconButton(InIcons.blend,
-            tooltip: 'Reels Blend',
+            tooltip: 'Reels Deck',
             color: AppColors.lilac,
             onPressed: _openBlend),
         InIconButton(InIcons.phone,

@@ -226,7 +226,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
     final name = b['name'] as String?;
     if (name != null && name.isNotEmpty) return name;
-    if (others.isEmpty) return 'Your Blend';
+    if (others.isEmpty) return 'Your Deck';
     return 'You + ${others.take(2).join(', ')}${others.length > 2 ? ' +${others.length - 2}' : ''}';
   }
 

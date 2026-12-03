@@ -55,7 +55,7 @@ class _BlendsTabListState extends State<BlendsTabList> {
     String title(Blend b) {
       if (b.name != null && b.name!.trim().isNotEmpty) return b.name!;
       final others = b.members.where((m) => m.id != me).toList();
-      if (others.isEmpty) return 'Blend';
+      if (others.isEmpty) return 'Deck';
       if (others.length == 1) return 'You + ${others.first.firstName}';
       return 'You + ${others.map((m) => m.firstName).take(2).join(', ')}'
           '${others.length > 2 ? ' +${others.length - 2}' : ''}';
@@ -123,7 +123,7 @@ class _BlendsTabListState extends State<BlendsTabList> {
               backgroundColor: Color(0xFF000000),
               child: Icon(Icons.add_rounded, color: AppColors.lilac),
             ),
-            title: const Text('Start a blend',
+            title: const Text('Start a deck',
                 style: TextStyle(
                     color: AppColors.lilac, fontWeight: FontWeight.w700)),
             subtitle: const Text('With a friend or up to 7 people'),
@@ -134,7 +134,7 @@ class _BlendsTabListState extends State<BlendsTabList> {
         const Padding(
           padding: EdgeInsets.all(28),
           child: Text(
-              'A blend mixes the reels you and your friends liked into one '
+              'A deck mixes the reels you and your friends liked into one '
               'feed you can watch together.',
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textFaint)),

@@ -63,7 +63,7 @@ class _BlendSettingsScreenState extends State<BlendSettingsScreen> {
     final name = await showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Name this Blend'),
+        title: const Text('Name this Deck'),
         content: TextField(
             controller: controller,
             autofocus: true,
@@ -112,14 +112,14 @@ class _BlendSettingsScreenState extends State<BlendSettingsScreen> {
 
   Future<void> _addPeople() async {
     final picked = await showPeoplePicker(context,
-        title: 'Add people to this Blend', doneLabel: 'Add');
+        title: 'Add people to this Deck', doneLabel: 'Add');
     if (picked == null || picked.isEmpty) return;
     final existing = _blend.members.map((m) => m.id).toSet();
     final ids =
         picked.map((p) => p.id).where((id) => !existing.contains(id)).toList();
     if (ids.isEmpty) return;
     if (existing.length + ids.length > _maxMembers) {
-      _snack('A Blend can have up to $_maxMembers people');
+      _snack('A Deck can have up to $_maxMembers people');
       return;
     }
     try {
@@ -138,9 +138,9 @@ class _BlendSettingsScreenState extends State<BlendSettingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Leave this Blend?'),
+        title: const Text('Leave this Deck?'),
         content: Text(ends
-            ? 'This ends the Blend for both of you.'
+            ? 'This ends the Deck for both of you.'
             : 'Your likes stop showing in it. The others can keep watching.'),
         actions: [
           TextButton(
@@ -234,7 +234,7 @@ class _BlendSettingsScreenState extends State<BlendSettingsScreen> {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
-        title: Text('Blend with ${_blend.title(_myId)}',
+        title: Text('Deck with ${_blend.title(_myId)}',
             maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
       body: ListView(
@@ -383,7 +383,7 @@ class _BlendSettingsScreenState extends State<BlendSettingsScreen> {
             alignment: Alignment.centerLeft,
             child: TextButton(
               onPressed: _leave,
-              child: const Text('Leave Blend',
+              child: const Text('Leave Deck',
                   style: TextStyle(color: AppColors.danger)),
             ),
           ),
