@@ -1,3 +1,4 @@
+import '../profile/popcorn_tab.dart';
 import 'package:flutter/material.dart';
 import '../../core/youtube_util.dart';
 import '../../theme/brand_icons.dart';
@@ -274,105 +275,73 @@ class SourcePickerBody extends StatelessWidget {
     }
   }
 
-  void _openAppSongList(BuildContext context,
-      {required String title, required String endpoint}) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        backgroundColor: const Color(0xFF0F0F0F),
-        appBar: AppBar(
-            title: Text(title),
-            backgroundColor: const Color(0xFF0F0F0F),
-            foregroundColor: Colors.white),
-        body: AppSongListTab(
-          endpoint: endpoint,
-          onAddAll: _inRoom && onPlayAll != null
-              ? (songs) => onPlayAll!([
-                    for (final s in songs)
-                      if ((s.videoUrl ?? '').isNotEmpty)
-                        {
-                          'videoUrl': s.videoUrl,
-                          'title': s.title,
-                          'thumbnail': s.thumbnail,
-                          'sourceType': s.sourceType,
-                          'mediaMode': 'video',
-                        }
-                  ])
-              : null,
-          onAdd: (
-                  {required videoUrl,
-                  required title,
-                  thumbnail,
-                  required mediaMode,
-                  String sourceType = 'youtube'}) =>
-              _handleAppSongPick(context,
-                  videoUrl: videoUrl,
-                  title: title,
-                  thumbnail: thumbnail,
-                  mediaMode: mediaMode,
-                  sourceType: sourceType),
-        ),
-      ),
-    ));
-  }
-
-  void _openPlaylists(BuildContext context) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => Scaffold(
-        backgroundColor: const Color(0xFF0F0F0F),
-        appBar: AppBar(
-            title: Text(audioOnly ? 'Music playlists' : 'Playlists'),
-            backgroundColor: const Color(0xFF0F0F0F),
-            foregroundColor: Colors.white),
-        body: AppPlaylistsTab(
-          music: audioOnly,
-          onAdd: (
-                  {required videoUrl,
-                  required title,
-                  thumbnail,
-                  required mediaMode,
-                  String sourceType = 'youtube'}) =>
-              _handleAppSongPick(context,
-                  videoUrl: videoUrl,
-                  title: title,
-                  thumbnail: thumbnail,
-                  mediaMode: mediaMode,
-                  sourceType: sourceType),
-          // Only offered in-room — queueing a whole playlist at once only
-          // makes sense against an existing room's queue, not the "create
-          // a new room" flow (which would otherwise try to create one new
-          // room per song).
-          onAddAll: _inRoom
-              ? (songs) {
-                  if (onPlayAll != null) {
-                    onPlayAll!([
-                      for (final s in songs)
-                        if ((s.videoUrl ?? '').isNotEmpty)
-                          {
-                            'videoUrl': s.videoUrl,
-                            'title': s.title ?? '',
-                            'thumbnail': s.thumbnail,
-                            'sourceType': s.sourceType,
-                            'mediaMode': audioOnly ? 'audio' : 'video',
-                          }
-                    ]);
-                    Navigator.of(context).pop();
-                    return;
-                  }
-                  for (final s in songs) {
-                    onAddToQueue!(
-                        videoUrl: s.videoUrl ?? '',
-                        title: s.title ?? '',
-                        thumbnail: s.thumbnail,
-                        mediaMode: 'video',
-                        sourceType: s.sourceType);
-                  }
-                  Navigator.of(context).pop();
+  // History, Liked, Playlists, Watch later: the profile's Popcorn screens
+  // (Dec 2026), where a tap queues the video.
+  void _openLibrary(BuildContext context, String section) => openPopcornLibrary(
+        context,
+        section: section,
+        music: audioOnly,
+        onPick: (s) {
+          final url = s.videoUrl ??
+              (s.videoId != null
+                  ? 'https://www.youtube.com/watch?v=${s.videoId}'
+                  : null);
+          if (url == null) return;
+          final item = (
+            videoUrl: url,
+            title: s.title ?? '',
+            thumbnail: s.thumbnail,
+            mediaMode: audioOnly ? 'audio' : 'video',
+            sourceType: s.sourceType,
+          );
+          if (_inRoom) {
+            onAddToQueue!(
+                videoUrl: item.videoUrl,
+                title: item.title,
+                thumbnail: item.thumbnail,
+                mediaMode: item.mediaMode,
+                sourceType: item.sourceType);
+          } else {
+            _handleAppSongPick(context,
+                videoUrl: item.videoUrl,
+                title: item.title,
+                thumbnail: item.thumbnail,
+                mediaMode: item.mediaMode,
+                sourceType: item.sourceType);
+          }
+        },
+        onPickAll: !_inRoom
+            ? null
+            : (songs) {
+                final items = <Map<String, dynamic>>[
+                  for (final s in songs)
+                    if ((s.videoUrl ?? '').isNotEmpty)
+                      {
+                        'videoUrl': s.videoUrl,
+                        'title': s.title ?? '',
+                        'thumbnail': s.thumbnail,
+                        'sourceType': s.sourceType,
+                        'mediaMode': audioOnly ? 'audio' : 'video',
+                      }
+                ];
+                if (onPlayAll != null) {
+                  onPlayAll!(items);
+                  return;
                 }
-              : null,
-        ),
-      ),
-    ));
-  }
+                for (final s in songs) {
+                  if ((s.videoUrl ?? '').isEmpty) continue;
+                  onAddToQueue!(
+                      videoUrl: s.videoUrl!,
+                      title: s.title ?? '',
+                      thumbnail: s.thumbnail,
+                      mediaMode: audioOnly ? 'audio' : 'video',
+                      sourceType: s.sourceType);
+                }
+              },
+      );
+
+  void _openPlaylists(BuildContext context) =>
+      _openLibrary(context, 'playlists');
 
   @override
   Widget build(BuildContext context) {
@@ -397,22 +366,19 @@ class SourcePickerBody extends StatelessWidget {
           inIcon: InIcons.heart,
           label: 'Liked',
           available: true,
-          onTap: () => _openAppSongList(context,
-              title: 'Liked songs', endpoint: '/liked-songs')),
+          onTap: () => _openLibrary(context, 'liked')),
       'History': _SourceTile(
           compact: c,
           inIcon: InIcons.undo,
           label: 'History',
           available: true,
-          onTap: () => _openAppSongList(context,
-              title: 'History', endpoint: '/song-history')),
+          onTap: () => _openLibrary(context, 'history')),
       'Watch later': _SourceTile(
           compact: c,
           inIcon: InIcons.hourglass,
           label: 'Watch later',
           available: true,
-          onTap: () => _openAppSongList(context,
-              title: 'Watch later', endpoint: '/watch-later')),
+          onTap: () => _openLibrary(context, 'watchLater')),
       'Playlists': _SourceTile(
           compact: c,
           inIcon: InIcons.queue,
@@ -620,7 +586,8 @@ class SourcePickerBody extends StatelessWidget {
         'Aha',
         'Airtel Xstream',
       ]),
-      section('FROM YOUR LIBRARY', ['Playlists', 'Liked', 'History', 'Watch later']),
+      section('FROM YOUR LIBRARY',
+          ['Playlists', 'Liked', 'History', 'Watch later']),
       Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(

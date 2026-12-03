@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:insync/models/playlist.dart';
 import 'package:insync/models/post.dart';
+import 'package:insync/models/song.dart';
 import 'package:insync/screens/profile/popcorn_recap.dart';
+import 'package:insync/screens/profile/popcorn_tab.dart';
 import 'package:insync/theme/app_theme.dart';
 import 'package:insync/widgets/plan_lobby_sheet.dart';
 
@@ -127,5 +129,30 @@ void main() {
     expect(liked.savesCount, 4);
     expect(liked.repostsCount, 2);
     expect(liked.sharesCount, 9);
+  });
+
+  testWidgets('In a lobby, tapping a Popcorn video picks it for the queue',
+      (t) async {
+    final picked = <String>[];
+    await pump(
+        t,
+        PopcornPickScope(
+          onPick: (s) => picked.add(s.title ?? ''),
+          child: PopcornTab(
+            history: [Song(videoUrl: 'https://youtu.be/a', title: 'Hukum')],
+            liked: const [],
+            playlists: const [],
+            watchLater: const [],
+            onOpenPlaylist: (_) {},
+            onEditPlaylist: (_) {},
+            onOpenLiked: () {},
+            onCreatePlaylist: (_) async {},
+            onChanged: () {},
+          ),
+        ),
+        const Size(390, 900),
+        1);
+    await t.tap(find.text('Hukum').first);
+    expect(picked, ['Hukum']);
   });
 }

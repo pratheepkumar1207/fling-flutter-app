@@ -821,7 +821,10 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
                                     foregroundColor: Colors.black),
                                 onPressed: () {
                                   widget.onAddAll!(_songs);
-                                  Navigator.of(context).maybePop();
+                                  if (ModalRoute.of(context)?.isCurrent ??
+                                      false) {
+                                    Navigator.of(context).maybePop();
+                                  }
                                 },
                                 icon: const InIcon(InIcons.play,
                                     size: 16,
@@ -838,7 +841,10 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
                                     foregroundColor: Colors.white),
                                 onPressed: () {
                                   widget.onAddAll!([..._songs]..shuffle());
-                                  Navigator.of(context).maybePop();
+                                  if (ModalRoute.of(context)?.isCurrent ??
+                                      false) {
+                                    Navigator.of(context).maybePop();
+                                  }
                                 },
                                 icon: const InIcon(InIcons.shuffle,
                                     size: 16, color: Colors.white),

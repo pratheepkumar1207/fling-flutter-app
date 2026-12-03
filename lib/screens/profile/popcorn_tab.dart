@@ -199,7 +199,10 @@ class PopcornTab extends StatelessWidget {
         itemBuilder: (context, i) {
           final s = songs[i];
           return GestureDetector(
-            onTap: () => playSongSmart(context, s),
+            onTap: () {
+              final pick = PopcornPickScope.of(context)?.onPick;
+              pick != null ? pick(s) : playSongSmart(context, s);
+            },
             onLongPress: () =>
                 showVideoActions(context, s, onChanged: onChanged),
             child: SizedBox(
@@ -609,7 +612,10 @@ class _HistoryAllScreenState extends State<_HistoryAllScreen> {
 Widget _songRow(BuildContext context, Song s, VoidCallback onChanged,
         {Widget? trailing}) =>
     InkWell(
-      onTap: () => playSongSmart(context, s),
+      onTap: () {
+        final pick = PopcornPickScope.of(context)?.onPick;
+        pick != null ? pick(s) : playSongSmart(context, s);
+      },
       onLongPress: () => showVideoActions(context, s, onChanged: onChanged),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
@@ -780,5 +786,108 @@ class _PlaylistsAllScreenState extends State<_PlaylistsAllScreen> {
         ],
       ),
     );
+  }
+}
+
+/// In a lobby, the same Popcorn screens pick instead of play: tapping a
+/// video hands it to [onPick] (add to the queue) — Dec 2026.
+class PopcornPickScope extends InheritedWidget {
+  final void Function(Song s) onPick;
+  const PopcornPickScope(
+      {super.key, required this.onPick, required super.child});
+
+  static PopcornPickScope? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PopcornPickScope>();
+
+  @override
+  bool updateShouldNotify(PopcornPickScope old) => false;
+}
+
+/// The lobby's History, Liked, Playlists and Watch later: your profile's
+/// Popcorn screens, where a tap queues the video. [onPick] gets one video,
+/// [onPickAll] a whole list (Play all / Shuffle). Picking goes back to
+/// where the library was opened from first.
+Future<void> openPopcornLibrary(
+  BuildContext context, {
+  required String section, // history | liked | playlists | watchLater
+  required void Function(Song s) onPick,
+  void Function(List<Song> songs)? onPickAll,
+  bool music = false,
+}) async {
+  final navigator = Navigator.of(context);
+  final base = ModalRoute.of(context);
+  // Back to where the library was opened from (never past it).
+  void back() {
+    if (base != null && base.isActive) {
+      navigator.popUntil((r) => r == base || r.isFirst);
+    }
+  }
+
+  void pick(Song s) {
+    back();
+    onPick(s);
+  }
+
+  final pickAll = onPickAll == null
+      ? null
+      : (List<Song> songs) {
+          back();
+          onPickAll(songs);
+        };
+  Widget scope(Widget w) => PopcornPickScope(onPick: pick, child: w);
+  Future<List<Song>> songs(String path) async {
+    try {
+      return ((await ApiClient.get(path)) as List)
+          .map((e) => Song.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Widget playlistScreen(Playlist p, {bool heart = false}) => YtPlaylistScreen(
+      playlist: p, heart: heart, onAdd: pick, onAddAll: pickAll);
+
+  void push(Widget w) =>
+      navigator.push(MaterialPageRoute(builder: (_) => scope(w)));
+
+  switch (section) {
+    case 'history':
+      push(_HistoryAllScreen(
+          history: await songs('/song-history'), onChanged: () {}));
+    case 'watchLater':
+      push(_SongListScreen(
+          title: 'Watch later',
+          songs: await songs('/watch-later'),
+          removePath: '/watch-later',
+          onChanged: () {}));
+    case 'liked':
+      push(playlistScreen(
+          Playlist(
+              id: 'liked', name: 'Liked', songs: await songs('/liked-songs')),
+          heart: true));
+    default:
+      final liked = await songs('/liked-songs');
+      List<Playlist> lists = [];
+      try {
+        lists =
+            ((await ApiClient.get(music ? '/playlists?music=1' : '/playlists'))
+                    as List)
+                .map((e) => Playlist.fromJson(e as Map<String, dynamic>))
+                .toList();
+      } catch (_) {}
+      push(_PlaylistsAllScreen(
+        liked: liked,
+        playlists: lists,
+        onOpenLiked: () => push(playlistScreen(
+            Playlist(id: 'liked', name: 'Liked', songs: liked),
+            heart: true)),
+        onOpen: (p) => push(playlistScreen(p)),
+        onEdit: (_) {},
+        onCreate: (name) async {
+          await ApiClient.post('/playlists', body: {'name': name})
+              .catchError((_) => null);
+        },
+      ));
   }
 }
