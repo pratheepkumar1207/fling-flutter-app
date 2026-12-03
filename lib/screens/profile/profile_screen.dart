@@ -102,6 +102,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _loadAll();
   }
 
+  // Coming back to Profile (tab or screen on top closed): refresh quietly,
+  // so things saved elsewhere (Watch later, Liked, playlists) show up.
+  bool _visible = true;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = TickerMode.valuesOf(context).enabled;
+    if (on && !_visible) _loadAll(quiet: true);
+    _visible = on;
+  }
+
   // Your live story, for the red ring on your photo (tap it to watch).
   List<StoryEntry> _stories = const [];
   int _myStoryAt = -1;
@@ -120,10 +131,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {}
   }
 
-  Future<void> _loadAll() async {
+  Future<void> _loadAll({bool quiet = false}) async {
     _loadMyStory();
     _loadWatchLater();
-    setState(() => _loading = true);
+    if (!quiet) setState(() => _loading = true);
     final results = await Future.wait([
       ApiClient.get('/gamification/me').catchError((_) => null),
       ApiClient.get('/social/stats').catchError((_) => null),

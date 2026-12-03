@@ -657,6 +657,16 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
   late final List<Song> _songs = [...widget.playlist.songs];
   bool _editing = false;
   List<Song> _removed = [];
+  List<Song> _before = [];
+
+  // Back while editing: drop the unsaved changes, stay on the playlist.
+  void _cancelEdit() => setState(() {
+        _songs
+          ..clear()
+          ..addAll(_before);
+        _removed = [];
+        _editing = false;
+      });
 
   Future<void> _done() async {
     setState(() => _editing = false);
@@ -674,7 +684,7 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
         onReorderItem: (from, to) =>
             setState(() => _songs.insert(to, _songs.removeAt(from))),
         itemBuilder: (context, i) => Padding(
-          key: ValueKey(_songs[i].id ?? '${_songs[i].videoUrl}$i'),
+          key: ObjectKey(_songs[i]),
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           child: Row(children: [
             ReorderableDragStartListener(
@@ -709,183 +719,195 @@ class _YtPlaylistScreenState extends State<YtPlaylistScreen> {
     final thumb = _songs
         .map((s) => s.thumbnail)
         .firstWhere((t) => t != null && t.isNotEmpty, orElse: () => null);
-    return Scaffold(
-      backgroundColor: _bg,
-      appBar: AppBar(
-          backgroundColor: const Color(0xFF000000),
-          foregroundColor: Colors.white,
-          elevation: 0,
-          title: _editing ? Text(widget.playlist.name) : null,
-          actions: [
-            if (widget.onReorder != null && _songs.length > 1)
-              _editing
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            visualDensity: VisualDensity.compact),
-                        onPressed: _done,
-                        child: const Text('Done'),
-                      ),
-                    )
-                  : TextButton(
-                      onPressed: () => setState(() => _editing = true),
-                      child: const Text('Edit',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700)),
-                    ),
-          ]),
-      body: _editing
-          ? _editList()
-          : ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-              Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF5A0716), _bg]),
-                ),
-                padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.heart)
-                        Center(
-                          child: Container(
-                            width: 150,
-                            height: 150,
-                            margin: const EdgeInsets.only(top: 8),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(18),
-                              gradient: const LinearGradient(colors: [
-                                Color(0xFFFF4D63),
-                                Color(0xFF7A0B1C)
-                              ]),
-                            ),
-                            alignment: Alignment.center,
-                            child: const InIcon(InIcons.heart,
-                                size: 64, color: Colors.white, filled: true),
-                          ),
-                        )
-                      else
-                        LayoutBuilder(
-                            builder: (context, box) =>
-                                YtThumb(src: thumb, width: box.maxWidth)),
-                      const SizedBox(height: 12),
-                      Text(widget.playlist.name,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 19,
-                              fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 3),
-                      Text(
-                          '${_songs.length} song${_songs.length == 1 ? '' : 's'}',
-                          style: const TextStyle(color: _dim, fontSize: 12)),
-                      if (widget.visibilityChip != null) ...[
-                        const SizedBox(height: 8),
-                        widget.visibilityChip!,
-                      ],
-                      if (widget.onAddAll != null && _songs.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Row(children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: Colors.black),
-                              onPressed: () {
-                                widget.onAddAll!(_songs);
-                                Navigator.of(context).maybePop();
-                              },
-                              icon: const InIcon(InIcons.play,
-                                  size: 16, color: Colors.black, filled: true),
-                              label: const Text('Play all'),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FilledButton.icon(
-                              style: FilledButton.styleFrom(
-                                  backgroundColor: _chipBg,
-                                  foregroundColor: Colors.white),
-                              onPressed: () {
-                                widget.onAddAll!([..._songs]..shuffle());
-                                Navigator.of(context).maybePop();
-                              },
-                              icon: const InIcon(InIcons.shuffle,
-                                  size: 16, color: Colors.white),
-                              label: const Text('Shuffle'),
-                            ),
-                          ),
-                        ]),
-                      ],
-                    ]),
-              ),
-              if (widget.onAddSongs != null)
-                ListTile(
-                  leading: const InIcon(InIcons.plus, color: Colors.white),
-                  title: const Text('Add songs',
-                      style: TextStyle(color: Colors.white)),
-                  onTap: widget.onAddSongs,
-                ),
-              for (var i = 0; i < _songs.length; i++)
-                InkWell(
-                  onTap: widget.onAdd == null
-                      ? null
-                      : () => widget.onAdd!(_songs[i]),
-                  onLongPress: () => showVideoActions(context, _songs[i]),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Row(children: [
-                      SizedBox(
-                        width: 18,
-                        child: Text('${i + 1}',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: _dim, fontSize: 12)),
-                      ),
-                      const SizedBox(width: 8),
-                      YtThumb(src: _songs[i].thumbnail, width: 92),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_songs[i].title ?? 'Untitled',
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      color: Colors.white, fontSize: 13)),
-                              const SizedBox(height: 2),
-                              Row(children: [
-                                _sourceBadge(_songs[i].sourceType),
-                                Text(
-                                    kSourceNames[_songs[i].sourceType] ??
-                                        'Video',
-                                    style: const TextStyle(
-                                        color: _dim, fontSize: 11.5)),
-                              ]),
-                            ]),
-                      ),
-                      if (widget.onRemoveSong != null)
-                        IconButton(
-                          tooltip: 'Remove from playlist',
-                          visualDensity: VisualDensity.compact,
-                          onPressed: () async {
-                            final s = _songs[i];
-                            setState(() => _songs.removeAt(i));
-                            await widget.onRemoveSong!(s);
-                          },
-                          icon: const InIcon(InIcons.close,
-                              size: 16, color: Colors.white),
+    return PopScope(
+      canPop: !_editing,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancelEdit();
+      },
+      child: Scaffold(
+        backgroundColor: _bg,
+        appBar: AppBar(
+            backgroundColor: const Color(0xFF000000),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            title: _editing ? Text(widget.playlist.name) : null,
+            actions: [
+              if (widget.onReorder != null && _songs.length > 1)
+                _editing
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: Colors.white,
+                              visualDensity: VisualDensity.compact),
+                          onPressed: _done,
+                          child: const Text('Done'),
                         ),
-                    ]),
-                  ),
-                ),
+                      )
+                    : TextButton(
+                        onPressed: () => setState(() {
+                          _before = [..._songs];
+                          _editing = true;
+                        }),
+                        child: const Text('Edit',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700)),
+                      ),
             ]),
+        body: _editing
+            ? _editList()
+            : ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+                Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF5A0716), _bg]),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.heart)
+                          Center(
+                            child: Container(
+                              width: 150,
+                              height: 150,
+                              margin: const EdgeInsets.only(top: 8),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(18),
+                                gradient: const LinearGradient(colors: [
+                                  Color(0xFFFF4D63),
+                                  Color(0xFF7A0B1C)
+                                ]),
+                              ),
+                              alignment: Alignment.center,
+                              child: const InIcon(InIcons.heart,
+                                  size: 64, color: Colors.white, filled: true),
+                            ),
+                          )
+                        else
+                          LayoutBuilder(
+                              builder: (context, box) =>
+                                  YtThumb(src: thumb, width: box.maxWidth)),
+                        const SizedBox(height: 12),
+                        Text(widget.playlist.name,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 3),
+                        Text(
+                            '${_songs.length} song${_songs.length == 1 ? '' : 's'}',
+                            style: const TextStyle(color: _dim, fontSize: 12)),
+                        if (widget.visibilityChip != null) ...[
+                          const SizedBox(height: 8),
+                          widget.visibilityChip!,
+                        ],
+                        if (widget.onAddAll != null && _songs.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Row(children: [
+                            Expanded(
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: Colors.black),
+                                onPressed: () {
+                                  widget.onAddAll!(_songs);
+                                  Navigator.of(context).maybePop();
+                                },
+                                icon: const InIcon(InIcons.play,
+                                    size: 16,
+                                    color: Colors.black,
+                                    filled: true),
+                                label: const Text('Play all'),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                    backgroundColor: _chipBg,
+                                    foregroundColor: Colors.white),
+                                onPressed: () {
+                                  widget.onAddAll!([..._songs]..shuffle());
+                                  Navigator.of(context).maybePop();
+                                },
+                                icon: const InIcon(InIcons.shuffle,
+                                    size: 16, color: Colors.white),
+                                label: const Text('Shuffle'),
+                              ),
+                            ),
+                          ]),
+                        ],
+                      ]),
+                ),
+                if (widget.onAddSongs != null)
+                  ListTile(
+                    leading: const InIcon(InIcons.plus, color: Colors.white),
+                    title: const Text('Add songs',
+                        style: TextStyle(color: Colors.white)),
+                    onTap: widget.onAddSongs,
+                  ),
+                for (var i = 0; i < _songs.length; i++)
+                  InkWell(
+                    onTap: widget.onAdd == null
+                        ? null
+                        : () => widget.onAdd!(_songs[i]),
+                    onLongPress: () => showVideoActions(context, _songs[i]),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      child: Row(children: [
+                        SizedBox(
+                          width: 18,
+                          child: Text('${i + 1}',
+                              textAlign: TextAlign.center,
+                              style:
+                                  const TextStyle(color: _dim, fontSize: 12)),
+                        ),
+                        const SizedBox(width: 8),
+                        YtThumb(src: _songs[i].thumbnail, width: 92),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_songs[i].title ?? 'Untitled',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 13)),
+                                const SizedBox(height: 2),
+                                Row(children: [
+                                  _sourceBadge(_songs[i].sourceType),
+                                  Text(
+                                      kSourceNames[_songs[i].sourceType] ??
+                                          'Video',
+                                      style: const TextStyle(
+                                          color: _dim, fontSize: 11.5)),
+                                ]),
+                              ]),
+                        ),
+                        if (widget.onRemoveSong != null)
+                          IconButton(
+                            tooltip: 'Remove from playlist',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () async {
+                              final s = _songs[i];
+                              setState(() => _songs.removeAt(i));
+                              await widget.onRemoveSong!(s);
+                            },
+                            icon: const InIcon(InIcons.close,
+                                size: 16, color: Colors.white),
+                          ),
+                      ]),
+                    ),
+                  ),
+              ]),
+      ),
     );
   }
 }

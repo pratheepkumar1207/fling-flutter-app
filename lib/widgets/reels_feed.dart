@@ -115,8 +115,15 @@ class _ReelCardState extends State<_ReelCard>
   // Follow from the reel: the button says Following for a moment, then goes.
   bool _followTapped = false;
   bool _followGone = false;
+
+  /// People followed from a reel this session: their other reels, and this
+  /// one after scrolling away and back, don't offer Follow again.
+  static final Set<String> _followedHere = {};
   bool _showFollow(Post post) =>
-      !post.isOwn && !post.followingAuthor && !_followGone;
+      !post.isOwn &&
+      !post.followingAuthor &&
+      !_followGone &&
+      !_followedHere.contains(post.author.id);
 
   Widget _followButton(Post post) => Semantics(
         button: true,
@@ -128,6 +135,7 @@ class _ReelCardState extends State<_ReelCard>
                   setState(() => _followTapped = true);
                   try {
                     await ApiClient.post('/social/follow/${post.author.id}');
+                    _followedHere.add(post.author.id);
                     Future.delayed(const Duration(milliseconds: 1500), () {
                       if (mounted) setState(() => _followGone = true);
                     });
