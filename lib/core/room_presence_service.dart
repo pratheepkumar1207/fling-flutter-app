@@ -28,6 +28,10 @@ class RoomPresenceService {
       iosNotificationOptions: const IOSNotificationOptions(),
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.nothing(),
+        // Swiping the app away closes it for real: the service stops (it
+        // used to restart itself a second later), the connection drops and
+        // the server takes the user out of the room. Minimising keeps them in.
+        stopWithTask: true,
         allowWakeLock: true,
         allowWifiLock: true,
       ),
