@@ -1,3 +1,5 @@
+import '../../models/song.dart';
+import '../../widgets/video_actions.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/ott_page_suggestions.dart';
@@ -266,7 +268,15 @@ class _VideoSuggestionsPanelState extends State<VideoSuggestionsPanel> {
                   ],
                   pinnedByMe: _hasPinned(videoUrl),
                   onTap: () => _handleTap(item),
-                  onLongPress: widget.isHost ? () => _pinNow(item) : null,
+                  onLongPress: () => showVideoActions(
+                      context,
+                      Song(
+                          videoUrl: videoUrl,
+                          title: item['title'] as String?,
+                          thumbnail: item['thumbnail'] as String?,
+                          sourceType:
+                              item['sourceType'] as String? ?? 'youtube'),
+                      onPlayNow: widget.isHost ? () => _pinNow(item) : null),
                 );
               },
             );
@@ -275,19 +285,19 @@ class _VideoSuggestionsPanelState extends State<VideoSuggestionsPanel> {
       final player = AnimatedBuilder(
         animation: _scroll,
         builder: (context, child) => Transform.translate(
-          offset: Offset(
-              open && _scroll.hasClients ? -_scroll.offset : 0, 0),
+          offset: Offset(open && _scroll.hasClients ? -_scroll.offset : 0, 0),
           child: child,
         ),
         child: Offstage(
           offstage: open && !widget.showNowPlaying,
           child: Semantics(
             button: open,
-            label: open ? 'Now playing: ${widget.nowPlayingTitle ?? 'video'}' : null,
+            label: open
+                ? 'Now playing: ${widget.nowPlayingTitle ?? 'video'}'
+                : null,
             child: GestureDetector(
-              behavior: open
-                  ? HitTestBehavior.opaque
-                  : HitTestBehavior.deferToChild,
+              behavior:
+                  open ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
               onTap: open ? widget.onRestore : null,
               child: IgnorePointer(
                 ignoring: open,

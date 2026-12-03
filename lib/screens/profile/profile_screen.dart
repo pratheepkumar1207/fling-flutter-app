@@ -4,11 +4,11 @@ import '../experience/experience_hub.dart' show CreatorStudioScreen;
 import '../wallet/livestream_dashboard_screen.dart';
 import '../wallet/subscriptions_screen.dart';
 import '../../widgets/yt_lists.dart';
+import 'popcorn_tab.dart';
 import '../../widgets/story_viewer_screen.dart';
 import '../../widgets/story_bar.dart';
 import '../../widgets/skeletons.dart';
 import '../../widgets/verified_tick.dart';
-import '../../widgets/two_row_carousel.dart';
 import '../../theme/insync_icons.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -65,6 +65,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
   List<Playlist> _playlists = [];
   List<Song> _history = [];
   List<Song> _liked = [];
+  List<Song> _watchLater = [];
+
+  Future<void> _loadWatchLater() async {
+    try {
+      final data = await ApiClient.get('/watch-later');
+      if (!mounted || data is! List) return;
+      setState(() => _watchLater =
+          data.map((e) => Song.fromJson(e as Map<String, dynamic>)).toList());
+    } catch (_) {}
+  }
+
+  // Liked as a playlist page (red heart cover, Play all, Shuffle).
+  void _openLiked() => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => YtPlaylistScreen(
+          playlist: Playlist(id: 'liked', name: 'Liked', songs: _liked),
+          heart: true,
+          onAdd: (s) => playSongSmart(context, s),
+          onAddAll: (songs) => playPlaylistSmart(context, songs),
+          onRemoveSong: (s) async {
+            await ApiClient.delete('/liked-songs',
+                body: {'videoUrl': s.videoUrl}).catchError((_) => null);
+            _loadAll();
+          },
+        ),
+      ));
   List<Post> _posts = [];
   List<Post> _reels = [];
   List<Post> _tagged = [];
@@ -97,6 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _loadAll() async {
     _loadMyStory();
+    _loadWatchLater();
     setState(() => _loading = true);
     final results = await Future.wait([
       ApiClient.get('/gamification/me').catchError((_) => null),
@@ -481,6 +507,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             onRemoveSong: (s) async {
               if (s.id != null) await _removeSongFromPlaylist(p.id, s.id!);
             },
+            onReorder: (songs) async {
+              try {
+                await ApiClient.put('/playlists/${p.id}/order', body: {
+                  'songIds': [
+                    for (final s in songs)
+                      if (s.id != null) s.id
+                  ]
+                });
+                _loadAll();
+              } catch (_) {
+                _showSnack('Couldn’t save the order');
+              }
+            },
             visibilityChip: DropdownButton<String>(
               value: p.visibility,
               dropdownColor: const Color(0xFF000000),
@@ -510,82 +549,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       );
 
-  Widget _musicTab() => ListView(
-        padding: const EdgeInsets.all(12),
-        children: [
-          if (_history.isNotEmpty) ...[
-            _sectionHeader('History'),
-            TwoRowCarousel(tiles: [
-              for (final s in _history)
-                CarouselTile(
-                    title: s.title ?? 'Untitled',
-                    thumbnail: s.thumbnail,
-                    onTap: () => playSongSmart(context, s)),
-            ]),
-            const SizedBox(height: 18),
-          ],
-          _sectionHeader('Playlists'),
-          if (_playlists.isNotEmpty) ...[
-            // YouTube style: stacked covers with the song count; tap to
-            // open (Play all, Shuffle, add or remove songs).
-            SizedBox(
-              height: 128,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _playlists.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 12),
-                itemBuilder: (context, i) {
-                  final p = _playlists[i];
-                  return GestureDetector(
-                    onTap: () => _openPlaylist(p),
-                    onLongPress: () => _editPlaylist(p),
-                    child: SizedBox(
-                      width: 140,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          YtPlaylistCover(playlist: p, width: 140),
-                          const SizedBox(height: 5),
-                          Text(p.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  color: AppColors.text,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600)),
-                          Text(kVisibilityLabels[p.visibility] ?? '',
-                              style: const TextStyle(
-                                  color: AppColors.textFaint, fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          _CreatePlaylistRow(onCreate: _createPlaylist),
-          if (_liked.isNotEmpty) ...[
-            const SizedBox(height: 18),
-            _sectionHeader('Liked songs'),
-            TwoRowCarousel(tiles: [
-              for (final s in _liked)
-                CarouselTile(
-                    title: s.title ?? 'Untitled',
-                    thumbnail: s.thumbnail,
-                    onTap: () => playSongSmart(context, s)),
-            ]),
-          ],
-        ],
-      );
-
   Widget _tabContent(String id) => switch (id) {
         'posts' => ProfilePostGrid(
             posts: _posts, emptyText: 'Share your first post from the feed'),
         'reels' => ProfilePostGrid(
             posts: _reels, reels: true, emptyText: 'No reels yet'),
-        'music' => _musicTab(),
+        'music' => PopcornTab(
+            history: _history,
+            liked: _liked,
+            playlists: _playlists,
+            watchLater: _watchLater,
+            onOpenPlaylist: _openPlaylist,
+            onEditPlaylist: _editPlaylist,
+            onOpenLiked: _openLiked,
+            onCreatePlaylist: _createPlaylist,
+            onChanged: _loadAll,
+          ),
         _ => ProfilePostGrid(
             posts: _tagged,
             emptyText: 'Posts you\'re tagged in will show here'),

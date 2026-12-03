@@ -49,6 +49,9 @@ Future<void> createWatchRoomAndEnter(
   // Several picks at once (the Browser): the room starts on the first and
   // the rest wait in its queue.
   List<Map<String, dynamic>>? queueItems,
+  // "Watch together" from a video: these people get an invite to the new
+  // lobby.
+  List<String>? inviteUserIds,
 }) async {
   final title = options?.title?.trim();
   try {
@@ -85,6 +88,10 @@ Future<void> createWatchRoomAndEnter(
         'songPermission': options.anyoneCanAddSongs ? 'anyone' : 'host',
         if (options.theme != null) 'theme': options.theme,
       }).catchError((_) => null);
+    }
+    if (inviteUserIds != null && inviteUserIds.isNotEmpty) {
+      await ApiClient.post('/rooms/${room['id']}/invite',
+          body: {'userIds': inviteUserIds}).catchError((_) => null);
     }
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

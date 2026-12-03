@@ -9,6 +9,13 @@ class Song {
   final String sourceType;
   final String mediaMode; // 'video' | 'audio'
 
+  /// History only: how many times you've played it, and when last.
+  final int watchCount;
+  final DateTime? watchedAt;
+
+  /// From a music room (YouTube Music) rather than a video.
+  final bool music;
+
   Song({
     this.id,
     this.videoUrl,
@@ -17,6 +24,9 @@ class Song {
     this.thumbnail,
     this.sourceType = 'youtube',
     this.mediaMode = 'video',
+    this.watchCount = 0,
+    this.watchedAt,
+    this.music = false,
   });
 
   factory Song.fromJson(Map<String, dynamic> json) {
@@ -28,6 +38,10 @@ class Song {
       thumbnail: json['thumbnail'] as String?,
       sourceType: json['sourceType'] as String? ?? 'youtube',
       mediaMode: json['mediaMode'] as String? ?? 'video',
+      watchCount: (json['watchCount'] as num?)?.toInt() ?? 0,
+      watchedAt: DateTime.tryParse(
+          '${json['watchedAt'] ?? json['createdAt'] ?? ''}'),
+      music: json['music'] == true,
     );
   }
 

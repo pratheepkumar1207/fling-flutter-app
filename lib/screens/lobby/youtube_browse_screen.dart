@@ -1,3 +1,5 @@
+import '../../models/song.dart';
+import '../../widgets/video_actions.dart';
 import '../../theme/insync_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -304,8 +306,8 @@ class _PlaylistsTabState extends State<_PlaylistsTab> {
               endpoint: '/youtube/playlists/${_openPlaylist!['id']}/items',
               emptyLabel: 'This playlist is empty.',
               // Picked from a playlist: the list comes along for Autoplay.
-              onSelect: (v) => widget.onSelect(
-                  {...v, 'playlistId': _openPlaylist!['id']}),
+              onSelect: (v) =>
+                  widget.onSelect({...v, 'playlistId': _openPlaylist!['id']}),
             ),
           ),
         ],
@@ -341,7 +343,9 @@ class _PlaylistTile extends StatelessWidget {
               width: 64,
               height: 44,
               decoration: BoxDecoration(
-                  color: AppColors.surface3, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                  color: AppColors.surface3,
+                  border: Border.fromBorderSide(
+                      BorderSide(color: AppColors.border, width: 0.8)),
                   borderRadius: BorderRadius.circular(8)),
               clipBehavior: Clip.antiAlias,
               child: item['thumbnail'] != null
@@ -471,6 +475,14 @@ class _VideoTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
+      onLongPress: item['videoId'] == null
+          ? null
+          : () => showVideoActions(
+              context,
+              Song(
+                  videoId: item['videoId'] as String?,
+                  title: item['title'] as String?,
+                  thumbnail: item['thumbnail'] as String?)),
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.all(8),
@@ -481,7 +493,9 @@ class _VideoTile extends StatelessWidget {
               width: 64,
               height: 44,
               decoration: BoxDecoration(
-                  color: AppColors.surface3, border: Border.fromBorderSide(BorderSide(color: AppColors.border, width: 0.8)),
+                  color: AppColors.surface3,
+                  border: Border.fromBorderSide(
+                      BorderSide(color: AppColors.border, width: 0.8)),
                   borderRadius: BorderRadius.circular(8)),
               clipBehavior: Clip.antiAlias,
               child: item['thumbnail'] != null
