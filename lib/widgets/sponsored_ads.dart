@@ -13,27 +13,63 @@ import '../theme/app_colors.dart';
 import '../theme/insync_icons.dart';
 import 'app_image.dart';
 import 'insync_snack.dart';
+import 'instant_form_sheet.dart';
 
 /// Ads from InSync Ads Manager inside the app: a post in Posts, a strip in
 /// Popcorn, a row in Chats and a page between people's stories. Each one
 /// says Sponsored, counts a view once it's really on screen, and has a ⋮
 /// menu to hide it, see why it's shown, report it or go ad-free with VIP.
 
+/// The link to open after a tap: the server's answer when it's safe,
+/// otherwise the ad's own link or number. Null means nothing to open.
+String? adTapUrl(InAd ad, AdClick click) {
+  final u = click.url;
+  if (u != null && (u.startsWith('https://') || u.startsWith('tel:'))) {
+    return u;
+  }
+  if (ad.location == 'call' && ad.phone != null && ad.phone!.isNotEmpty) {
+    return 'tel:${ad.phone!.replaceAll(RegExp(r'[^\d+]'), '')}';
+  }
+  final link = ad.linkUrl;
+  if (link != null && link.startsWith('https://')) return link;
+  return null;
+}
+
 /// What happens when someone taps the ad's button.
-void openAd(BuildContext context, InAd ad, String placement) {
-  AdsService.clicked(ad, placement);
+Future<void> openAd(BuildContext context, InAd ad, String placement) async {
+  final formId = ad.formId;
+  if (formId != null && formId.isNotEmpty) {
+    AdsService.clicked(ad, placement);
+    await showInstantForm(context, ad, placement);
+    return;
+  }
   final chat = ad.chatUserId;
   if (chat != null && chat.isNotEmpty) {
+    AdsService.clicked(ad, placement);
     Navigator.of(context).push(MaterialPageRoute(
         builder: (_) =>
             MessageThreadScreen(userId: chat, name: ad.businessName)));
     return;
   }
-  final link = ad.linkUrl;
-  if (link != null && link.startsWith('https://')) {
-    launchUrl(Uri.parse(link), mode: LaunchMode.inAppBrowserView)
-        .catchError((_) => false);
+  // Website, WhatsApp and call ads: the server answers with the link that
+  // carries the click id (or WhatsApp ref code), so conversions match up.
+  final click = await AdsService.clicked(ad, placement)
+      .timeout(const Duration(seconds: 4), onTimeout: () => const AdClick());
+  final url = adTapUrl(ad, click);
+  if (url == null) {
+    if (ad.whatsapp && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(insyncSnackBar(
+          content: const Text('Couldn’t open WhatsApp. Try again.')));
+    }
+    return;
   }
+  final uri = Uri.parse(url);
+  final external = uri.scheme == 'tel' || uri.host == 'wa.me';
+  await launchUrl(uri,
+          mode: external
+              ? LaunchMode.externalApplication
+              : LaunchMode.inAppBrowserView)
+      .catchError((_) => false);
 }
 
 /// Counts a view when at least half the ad has been on screen for a second.
@@ -144,16 +180,35 @@ class _NameLine extends StatelessWidget {
       ]);
 }
 
-/// Photo or muted video, filling its box.
+/// Which video milestones a play position has reached: video_play once
+/// started, quartiles by share watched, thruplay at 15 seconds or the end.
+List<String> videoMilestones(Duration pos, Duration total) {
+  if (total <= Duration.zero || pos <= Duration.zero) return const [];
+  final f = pos.inMilliseconds / total.inMilliseconds;
+  return [
+    'video_play',
+    if (f >= 0.25) 'video_25',
+    if (f >= 0.5) 'video_50',
+    if (f >= 0.75) 'video_75',
+    // Looping videos rarely report the very last frame.
+    if (f >= 0.97) 'video_100',
+    if (f >= 0.97 || pos >= const Duration(seconds: 15)) 'thruplay',
+  ];
+}
+
+/// Photo or muted video, filling its box. With a [placement], video plays
+/// and quartiles are counted for the advertiser's report.
 class AdMedia extends StatefulWidget {
   final InAd ad;
   final BoxFit fit;
   final bool showSoundButton;
+  final String? placement;
   const AdMedia(
       {super.key,
       required this.ad,
       this.fit = BoxFit.cover,
-      this.showSoundButton = true});
+      this.showSoundButton = true,
+      this.placement});
 
   @override
   State<AdMedia> createState() => _AdMediaState();
@@ -188,13 +243,26 @@ class _AdMediaState extends State<AdMedia> {
         v.dispose();
         return;
       }
+      if (widget.placement != null) v.addListener(_track);
       v.play();
       setState(() => _video = v);
     } catch (_) {}
   }
 
+  final Set<String> _sent = {};
+
+  void _track() {
+    final v = _video;
+    final placement = widget.placement;
+    if (v == null || placement == null || !v.value.isPlaying) return;
+    for (final m in videoMilestones(v.value.position, v.value.duration)) {
+      if (_sent.add(m)) AdsService.video(widget.ad, placement, m);
+    }
+  }
+
   @override
   void dispose() {
+    _video?.removeListener(_track);
     _video?.dispose();
     super.dispose();
   }
@@ -537,7 +605,8 @@ class _SponsoredPostCardState extends State<SponsoredPostCard> {
               ),
             GestureDetector(
               onTap: ad.hasAction ? () => openAd(context, ad, 'posts') : null,
-              child: AspectRatio(aspectRatio: 1, child: AdMedia(ad: ad)),
+              child: AspectRatio(
+                  aspectRatio: 1, child: AdMedia(ad: ad, placement: 'posts')),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -610,7 +679,8 @@ class SponsoredStrip extends StatelessWidget {
                 SizedBox(
                     width: 92,
                     height: 92,
-                    child: AdMedia(ad: ad, showSoundButton: false)),
+                    child: AdMedia(
+                        ad: ad, showSoundButton: false, placement: 'popcorn')),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Padding(
@@ -667,7 +737,10 @@ class SponsoredChatRow extends StatelessWidget {
                       child:
                           ad.businessLogo != null && ad.businessLogo!.isNotEmpty
                               ? AppImage(source: ad.businessLogo)
-                              : AdMedia(ad: ad, showSoundButton: false))),
+                              : AdMedia(
+                                  ad: ad,
+                                  showSoundButton: false,
+                                  placement: 'chats'))),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -731,7 +804,7 @@ class StoryAdPage extends StatelessWidget {
       ad: ad,
       placement: 'stories',
       child: Stack(fit: StackFit.expand, children: [
-        AdMedia(ad: ad, fit: BoxFit.cover),
+        AdMedia(ad: ad, fit: BoxFit.cover, placement: 'stories'),
         const DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
