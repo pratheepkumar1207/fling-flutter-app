@@ -222,6 +222,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return _letIn.contains(n.id)
             ? _pill('Invited', null, style: 'outline')
             : _pill('Let in', () => _letThemIn(n), style: 'white');
+      case 'ads_link':
+        return _pill('Answer', () => _open(r), style: 'white');
       case 'match':
         return _pill('Say hi', () => _open(r));
       case 'follow':

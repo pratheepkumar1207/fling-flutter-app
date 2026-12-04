@@ -16,6 +16,8 @@ import 'story_bar.dart';
 import 'report_user_sheet.dart';
 import 'story_stickers.dart';
 import 'insync_snack.dart';
+import 'sponsored_ads.dart';
+import '../core/ads_service.dart';
 
 /// Full-screen tap-through story viewer — Dart port of StoryViewer.jsx.
 /// Auto-advances through the current user's items on a timer, tap left/
@@ -48,6 +50,12 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
   bool _replying = false;
   bool _sending = false;
 
+  // Ads between people's stories: one after every [_adEvery] people.
+  List<InAd> _ads = [];
+  int _adEvery = 4;
+  int _peopleSeen = 0;
+  InAd? _adShowing;
+
   static const _defaultDuration = Duration(seconds: 5);
   static const _mediaDuration = Duration(seconds: 8);
 
@@ -66,9 +74,20 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
       if (!_replyFocus.hasFocus && _replying) _stopReplying();
     });
     _startTimer();
+    AdsService.fetch('stories', count: 3).then((b) {
+      if (!mounted) return;
+      _ads = [...b.ads];
+      _adEvery = b.storiesEvery;
+    });
   }
 
   void _startTimer() {
+    if (_adShowing != null) {
+      _controller
+        ..duration = const Duration(seconds: 6)
+        ..forward(from: 0);
+      return;
+    }
     widget.onItemShown?.call(_item);
     final duration = (_item.mediaType == 'voice' || _item.mediaType == 'reel')
         ? _mediaDuration
@@ -79,13 +98,24 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
   }
 
   void _goNext() {
+    if (_adShowing != null) {
+      setState(() => _adShowing = null);
+      _startTimer();
+      return;
+    }
     if (_itemIndex < _group.items.length - 1) {
       setState(() => _itemIndex++);
       _startTimer();
     } else if (_groupIndex < widget.groups.length - 1) {
+      _peopleSeen++;
+      _ads.removeWhere(
+          (a) => AdsService.hiddenCampaigns.contains(a.campaignId));
       setState(() {
         _groupIndex++;
         _itemIndex = 0;
+        if (_ads.isNotEmpty && _adEvery > 0 && _peopleSeen % _adEvery == 0) {
+          _adShowing = _ads.removeAt(0);
+        }
       });
       _startTimer();
     } else {
@@ -94,6 +124,7 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
   }
 
   void _goPrev() {
+    if (_adShowing != null) setState(() => _adShowing = null);
     if (_itemIndex > 0) {
       setState(() => _itemIndex--);
       _startTimer();
@@ -153,6 +184,35 @@ class _StoryViewerScreenState extends State<StoryViewerScreen>
 
   @override
   Widget build(BuildContext context) {
+    final ad = _adShowing;
+    if (ad != null) {
+      return Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: GestureDetector(
+            onTapUp: (details) {
+              final width = MediaQuery.of(context).size.width;
+              if (details.localPosition.dx < width * 0.3) {
+                _goPrev();
+              } else {
+                _goNext();
+              }
+            },
+            child: StoryAdPage(
+              key: ValueKey('story-ad-${ad.id}'),
+              ad: ad,
+              progress: _controller,
+              onClose: () => Navigator.of(context).pop(),
+              onPause: _controller.stop,
+              onResume: () {
+                if (mounted && _adShowing != null) _controller.forward();
+              },
+              onHidden: _goNext,
+            ),
+          ),
+        ),
+      );
+    }
     final group = _group;
     final item = _item;
     return Scaffold(

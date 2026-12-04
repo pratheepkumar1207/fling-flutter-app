@@ -6,6 +6,7 @@ import '../../widgets/insync_brand.dart';
 import '../../widgets/skeletons.dart';
 
 import 'package:flutter/material.dart';
+import '../../widgets/sponsored_ads.dart';
 import 'package:provider/provider.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../../core/api_exception.dart';
@@ -935,10 +936,22 @@ class _MessagesScreenState extends State<MessagesScreen> {
               const SliverToBoxAdapter(
                   child: _SectionHeader(title: 'Recent', top: 14)),
           ],
-          SliverList.builder(
-            itemCount: rest.length,
-            itemBuilder: (context, i) => row(rest[i]),
-          ),
+          // One sponsored row after the first three chats (All only).
+          if (_filter == 'all' && _query.trim().isEmpty && rest.length >= 3) ...[
+            SliverList.builder(
+              itemCount: 3,
+              itemBuilder: (context, i) => row(rest[i]),
+            ),
+            const SliverToBoxAdapter(child: SponsoredChatRow()),
+            SliverList.builder(
+              itemCount: rest.length - 3,
+              itemBuilder: (context, i) => row(rest[i + 3]),
+            ),
+          ] else
+            SliverList.builder(
+              itemCount: rest.length,
+              itemBuilder: (context, i) => row(rest[i]),
+            ),
         ],
         // Room for the new-chat button.
         const SliverToBoxAdapter(child: SizedBox(height: 96)),

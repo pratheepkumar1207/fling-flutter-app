@@ -3,6 +3,7 @@ import '../../widgets/sub_tiers.dart';
 import '../home/boosted_rooms.dart';
 import '../../widgets/skeletons.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/sponsored_ads.dart';
 import 'friends_in_rooms_strip.dart';
 import '../../widgets/post_media_box.dart';
 import 'package:flutter/gestures.dart';
@@ -49,13 +50,19 @@ class _FeedScreenState extends State<FeedScreen> {
   List<Post> _posts = [];
   List<StoryEntry> _stories = [];
   final Map<String, Map<String, dynamic>> _pollResults = {};
+  final _feedAds = FeedAds();
 
   @override
   void initState() {
     super.initState();
     _load();
     _loadStories();
+    _loadAds();
   }
+
+  void _loadAds() => _feedAds.load(() {
+        if (mounted) setState(() {});
+      });
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -292,7 +299,10 @@ class _FeedScreenState extends State<FeedScreen> {
     return Stack(children: [
       RefreshIndicator(
         // Pull to refresh reloads stories too.
-        onRefresh: () => Future.wait([_load(), _loadStories()]),
+        onRefresh: () {
+          _loadAds();
+          return Future.wait([_load(), _loadStories()]);
+        },
         child: ListView(
           padding: const EdgeInsets.only(top: 6, bottom: 96),
           children: [
@@ -340,6 +350,10 @@ class _FeedScreenState extends State<FeedScreen> {
     var b = 0;
     for (var i = 0; i < posts.length; i++) {
       out.add(_postCard(posts[i]));
+      final ad = _feedAds.after(i + 1);
+      if (ad != null) {
+        out.add(SponsoredPostCard(key: ValueKey('ad-${i + 1}-${ad.id}'), ad: ad));
+      }
       if (_boostedRooms.isNotEmpty && _boostedSlots.contains(i + 1)) {
         out.add(BoostedRoomPost(
             key: ValueKey('boosted-${i + 1}'),

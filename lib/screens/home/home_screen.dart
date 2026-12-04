@@ -3,6 +3,7 @@ import '../tournaments/tournament_cards.dart';
 import '../../widgets/game_computer.dart';
 import '../../widgets/skeletons.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/sponsored_ads.dart';
 import 'package:provider/provider.dart';
 import '../../core/api_client.dart';
 import '../../core/format.dart';
@@ -39,6 +40,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  int _adRound = 0;
   bool _loading = true;
   bool _roomsLoadFailed = false;
   List<Map<String, dynamic>> _rooms = [];
@@ -397,6 +399,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     return RefreshIndicator(
       onRefresh: () async {
+        setState(() => _adRound++);
         await Future.wait([_load(), _loadLikedPlaylists()]);
       },
       child: ListView(
@@ -435,6 +438,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
           // Friends' faces with what they're doing; tap to join them.
           if (_filter == 'all') const FriendsInRoomsStrip(),
+          if (_filter == 'all') SponsoredStrip(key: ValueKey('ad-strip-$_adRound')),
           if (_filter == 'all' || _filter == 'game')
             TournamentPopcornSection(
                 key: ValueKey('tour-$_filter'), vertical: _filter == 'game'),

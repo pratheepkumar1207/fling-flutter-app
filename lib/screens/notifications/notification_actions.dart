@@ -2,6 +2,7 @@ import '../../widgets/playlist_people.dart';
 import '../../theme/insync_icons.dart';
 import '../tournaments/tournament_screen.dart';
 import 'package:flutter/material.dart';
+import '../../widgets/sponsored_ads.dart';
 import '../../models/notification_item.dart';
 import '../../theme/app_colors.dart';
 import '../feed/post_detail_screen.dart';
@@ -53,6 +54,15 @@ void openNotificationTarget(BuildContext context, NotificationItem n) {
         showPeekCard(context, userId);
         return;
       }
+    // A business wants to answer its ad chats from this profile.
+    case 'ads_link':
+      final accountId = data['accountId'] as String?;
+      if (accountId != null) {
+        showAdsLinkDialog(context,
+            accountId: accountId,
+            business: (data['business'] as String?) ?? 'This business');
+        return;
+      }
     case 'match':
       final userId = data['userId'] as String?;
       if (userId != null) {
@@ -67,6 +77,7 @@ void openNotificationTarget(BuildContext context, NotificationItem n) {
 
 InIconData notificationIcon(String type) => switch (type) {
       'room_invite' => InIcons.tv,
+      'ads_link' => InIcons.badge,
       'playlist_collab' => InIcons.queue,
       'room_join_ask' => InIcons.useradd,
       'mention' => InIcons.mail,
